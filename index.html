@@ -48,10 +48,10 @@
           <ul>
             <li><button type="button" data-box="moi">Qui je suis</button></li>
             <li><button type="button" data-box="parcours">Parcours</button></li>
-            <li><button type="button" data-box="projets">Projets</button></li>
-            <li><button type="button" data-box="jeu">Le jeu</button></li>
-            <li><button type="button" data-box="minios">MiniOS</button></li>
+            <li><button type="button" data-box="projets-but">Projets BUT</button></li>
+            <li><button type="button" data-box="projets-ece">Projets ECE</button></li>
             <li><button type="button" data-box="musique">Musique</button></li>
+            <li><button type="button" data-box="randonnee">Randonnée</button></li>
             <li><button type="button" data-box="contact">Contact</button></li>
           </ul>
         </nav>
@@ -76,7 +76,6 @@
         <h2>Ce que je fais aujourd'hui</h2>
         <div class="logos">
           <img src="assets/img/logo-ece.png" alt="ECE, école d'ingénieurs" width="400" height="148" />
-          <img src="assets/img/logo-iut1.png" alt="IUT1, Université Grenoble Alpes" width="190" height="75" />
         </div>
         <p>Je suis en cycle ingénieur à l'<strong>ECE Lyon</strong>, en formation <em>Digital Transformation &amp; Innovation</em>, en alternance.</p>
         <p>Chez <strong>Michelin</strong>, je travaille dans l'équipe d'ingénierie LTF (Layout, Transitic, Flow) sur le site des Carmes. Mon sujet : la supervision industrielle des lignes de transitique, sur l'environnement Rockwell et FactoryTalk Optix.</p>
@@ -130,17 +129,17 @@
     </div>
   </section>
 
-  <section class="universe theme-blueprint" id="u-projets" data-key="projets" hidden aria-label="Projets">
+  <section class="universe theme-blueprint" id="u-projets-but" data-key="projets-but" hidden aria-label="Projets BUT">
     <header class="u-bar">
       <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
-      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Projets</b></p>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Projets BUT</b></p>
       <nav class="u-next" aria-label="Autres cartons"></nav>
     </header>
     <div class="u-body">
     <section class="reveal projects wrap">
       <div class="projects-head">
-        <h2>Projets</h2>
-        <p class="section-intro">Filtrez par compétence pour voir où je l'ai utilisée. Cliquez sur un projet pour le détail.</p>
+        <h2>Projets du BUT GEII</h2>
+        <p class="section-intro">Projets de l'IUT et de l'alternance chez ARaymond. Filtrez par compétence, puis cliquez sur un projet pour le détail.</p>
         <div class="chips" role="group" aria-label="Filtrer par compétence">
           <button class="chip" aria-pressed="true" data-tag="all">Tout</button>
           <button class="chip" aria-pressed="false" data-tag="automates">Automates</button>
@@ -148,7 +147,6 @@
           <button class="chip" aria-pressed="false" data-tag="reseaux">Réseaux industriels</button>
           <button class="chip" aria-pressed="false" data-tag="robotique">Robotique</button>
           <button class="chip" aria-pressed="false" data-tag="electronique">Électronique</button>
-          <button class="chip" aria-pressed="false" data-tag="logiciel">Logiciel</button>
         </div>
       </div>
       <div class="grid" id="projectGrid"></div>
@@ -156,10 +154,10 @@
     </div>
   </section>
 
-  <section class="universe theme-sky" id="u-jeu" data-key="jeu" hidden aria-label="Le jeu">
+  <section class="universe theme-sky" id="u-jeu" data-key="jeu" data-parent="projets-ece" hidden aria-label="Le Petit Aventurier">
     <header class="u-bar">
-      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
-      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Le jeu</b></p>
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour aux projets ECE</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> Projets ECE <span aria-hidden="true">›</span> <b>Le Petit Aventurier</b></p>
       <nav class="u-next" aria-label="Autres cartons"></nav>
     </header>
     <div class="u-body">
@@ -184,10 +182,58 @@
     </div>
   </section>
 
-  <section class="universe theme-night" id="u-minios" data-key="minios" hidden aria-label="MiniOS">
+
+  <section class="universe theme-ece" id="u-projets-ece" data-key="projets-ece" hidden aria-label="Projets ECE">
     <header class="u-bar">
       <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
-      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>MiniOS</b></p>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Projets ECE</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+      <section class="ece wrap">
+        <img class="ece-logo" src="assets/img/logo-ece.png" alt="ECE, école d'ingénieurs" width="400" height="148" />
+        <h2>Projets du cycle ingénieur</h2>
+        <p class="section-intro">Deux projets en C, faits en équipe de trois. Les deux tournent ici, dans le navigateur.</p>
+        <div class="ece-cards">
+          <button type="button" class="ece-card ece-card-game reveal" data-detail="jeu">
+            <span class="ece-shot"><img src="assets/img/ece-jeu.jpg" alt="" loading="lazy" /></span>
+            <span class="ece-meta">Jeu de plateforme · C et raylib</span>
+            <span class="ece-title">Le Petit Aventurier</span>
+            <span class="ece-text">J'ai codé le générateur de niveaux : une carte tirée au hasard à chaque partie, toujours faisable.</span>
+            <span class="ece-go">Jouer à la démo</span>
+          </button>
+          <button type="button" class="ece-card ece-card-os reveal" data-detail="minios" style="--delay:120ms">
+            <span class="ece-shot"><img src="assets/img/ece-minios.jpg" alt="" loading="lazy" /></span>
+            <span class="ece-meta">Système d'exploitation simulé · C</span>
+            <span class="ece-title">MiniOS</span>
+            <span class="ece-text">Processus, ordonnanceur à trois politiques, mémoire, mutex et sémaphores, avec une interface pour tout voir.</span>
+            <span class="ece-go">Voir l'interface</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="universe theme-hike" id="u-randonnee" data-key="randonnee" hidden aria-label="Randonnée">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Randonnée</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body hike">
+      <video id="hikeVideo" src="assets/video/randonnee.mp4" poster="assets/video/randonnee.jpg" playsinline loop muted preload="none"></video>
+      <div class="hike-text">
+        <h2>Randonnée</h2>
+        <p>Photo de nature et randonnée en montagne.</p>
+        <button type="button" class="hike-sound" id="hikeSound" aria-pressed="false">Activer le son</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="universe theme-night" id="u-minios" data-key="minios" data-parent="projets-ece" hidden aria-label="MiniOS">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour aux projets ECE</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> Projets ECE <span aria-hidden="true">›</span> <b>MiniOS</b></p>
       <nav class="u-next" aria-label="Autres cartons"></nav>
     </header>
     <div class="u-body">

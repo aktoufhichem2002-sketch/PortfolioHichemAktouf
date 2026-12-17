@@ -8,8 +8,8 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
 
-  // --- Boucle (stade) ---
-  const L = 8, R = 2.4, W = 0.5, BELT_Y = 0.78;
+  // --- Tapis rond autour de la photo (L = 0 : la boucle devient un cercle) ---
+  const L = 0, R = 4.2, W = 0.55, BELT_Y = 0.78;
   const TOTAL = 2 * L + 2 * Math.PI * R;
   function pointAt(s) {
     s = ((s % TOTAL) + TOTAL) % TOTAL;
@@ -103,79 +103,174 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
   }
 
   // --- Ma photo au centre, sur un socle ---
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.2, 0.45, 48), new THREE.MeshStandardMaterial({ color: 0x2b3137, roughness: 0.6 }));
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.45, 64), new THREE.MeshStandardMaterial({ color: 0x2b3137, roughness: 0.6 }));
   plinth.position.y = 0.225; plinth.castShadow = true; plinth.receiveShadow = true;
   scene.add(plinth);
-  const plinthRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: 0xf0b400 }));
+  const plinthRing = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.04, 8, 96), new THREE.MeshBasicMaterial({ color: 0xf0b400 }));
   plinthRing.rotation.x = Math.PI / 2; plinthRing.position.y = 0.45;
   scene.add(plinthRing);
   const photoTex = await new THREE.TextureLoader().loadAsync(photo);
   photoTex.colorSpace = THREE.SRGBColorSpace;
   photoTex.anisotropy = 4;
-  const PH = 2.9;
+  const PH = 3.7;
   const portrait = new THREE.Mesh(new THREE.PlaneGeometry(PH, PH), new THREE.MeshBasicMaterial({ map: photoTex, transparent: true, alphaTest: 0.02 }));
   scene.add(portrait);
 
-  // --- Cartons étiquetés ---
+  // --- Cartons : chacun a son propre design ---
   try { await document.fonts.load('700 120px "Barlow Condensed"'); } catch (e) { /* police de secours */ }
-  const S = 0.86;
-  const cardboard = 0xb88d5f;
-  function labelTexture(text, small) {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 512;
-    const g = c.getContext('2d');
-    g.fillStyle = '#b88d5f'; g.fillRect(0, 0, 512, 512);
-    g.globalAlpha = 0.08; g.fillStyle = '#5a3d1f';
+  const items = [];
+  const FONT = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  function fitText(g, text, max, weight, size) {
+    g.font = FONT(weight, size);
+    while (g.measureText(text).width > max && size > 30) { size -= 4; g.font = FONT(weight, size); }
+    return size;
+  }
+  function kraftBase(g, color = '#b88d5f') {
+    g.fillStyle = color; g.fillRect(0, 0, 512, 512);
+    g.globalAlpha = 0.08; g.fillStyle = '#4a3018';
     for (let i = 0; i < 40; i++) g.fillRect(0, i * 13 + (i % 3), 512, 2);
     g.globalAlpha = 1;
-    g.fillStyle = '#f6f3ec'; g.fillRect(36, 150, 440, 212);
-    g.strokeStyle = '#1b2026'; g.lineWidth = 6; g.strokeRect(36, 150, 440, 212);
-    g.fillStyle = '#1b2026';
-    let size = 120;
-    const setFont = () => { g.font = `700 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; };
-    setFont();
-    while (g.measureText(text).width > 400 && size > 50) { size -= 6; setFont(); }
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 256, 262);
-    g.font = '600 30px "Barlow", sans-serif';
-    g.fillStyle = '#59646e';
-    g.fillText(small, 256, 410);
-    g.fillStyle = '#1b2026';
-    for (const x of [70, 442]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x - 22, 80); g.lineTo(x + 22, 80); g.fill(); g.fillRect(x - 6, 78, 12, 40); }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
   }
-  const inside = new THREE.MeshStandardMaterial({ color: 0x4a3018, roughness: 1 });
-  const flapMat = new THREE.MeshStandardMaterial({ color: cardboard, roughness: 0.9 });
+  function upArrows(g, color) {
+    g.fillStyle = color;
+    for (const x of [64, 448]) { g.beginPath(); g.moveTo(x, 34); g.lineTo(x - 20, 72); g.lineTo(x + 20, 72); g.fill(); g.fillRect(x - 6, 70, 12, 36); }
+  }
+  // Chaque style : taille du carton, couleur des rabats et dessin des faces.
+  const STYLES = {
+    // Qui je suis : carton kraft avec une étiquette-portrait
+    portrait: { size: [0.95, 0.95, 0.95], flap: 0xb88d5f, paint(g, b) {
+      kraftBase(g); upArrows(g, '#1b2026');
+      g.fillStyle = '#f6f3ec'; g.fillRect(40, 120, 432, 300); g.strokeStyle = '#1b2026'; g.lineWidth = 6; g.strokeRect(40, 120, 432, 300);
+      g.save(); g.beginPath(); g.arc(140, 270, 78, 0, Math.PI * 2); g.fillStyle = '#d7dbdf'; g.fill(); g.clip();
+      if (photoImg) g.drawImage(photoImg, 140 - 95, 270 - 82, 190, 190);
+      g.restore();
+      g.strokeStyle = '#f0b400'; g.lineWidth = 8; g.beginPath(); g.arc(140, 270, 80, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#1b2026'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      fitText(g, b.label, 230, 700, 76); g.fillText(b.label, 236, 248);
+      g.font = '600 26px "Barlow", sans-serif'; g.fillStyle = '#59646e'; g.fillText(b.hint, 236, 318);
+    } },
+    // Parcours : carton qui a voyagé, couvert de tampons
+    stamps: { size: [1.05, 0.8, 0.8], flap: 0xc49a6c, paint(g, b) {
+      kraftBase(g, '#c49a6c');
+      const stamp = (x, y, r, col, txt, rot) => {
+        g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 6; g.globalAlpha = 0.85;
+        g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, r - 12, 0, Math.PI * 2); g.lineWidth = 2; g.stroke();
+        g.font = FONT(700, r * 0.62); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 2); g.restore();
+      };
+      stamp(92, 96, 62, '#2c568c', '2021', -0.3); stamp(424, 92, 56, '#c8322b', '2023', 0.25);
+      stamp(110, 420, 56, '#2f8f5b', '2024', 0.2); stamp(412, 418, 64, '#1b2026', '2026', -0.15);
+      g.fillStyle = '#1b2026'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fitText(g, b.label, 380, 700, 120); g.fillText(b.label, 256, 250);
+      g.font = '600 30px "Barlow", sans-serif'; g.fillText(b.hint, 256, 330);
+    } },
+    // Projets BUT : caisse d'atelier gris acier, bandes de sécurité
+    crate: { size: [1.0, 0.9, 0.9], flap: 0x59646e, paint(g, b) {
+      g.fillStyle = '#6b7680'; g.fillRect(0, 0, 512, 512);
+      g.fillStyle = '#5b6670'; for (let x = 0; x < 512; x += 64) g.fillRect(x, 0, 6, 512);
+      for (const y of [0, 452]) {
+        g.save(); g.beginPath(); g.rect(0, y, 512, 60); g.clip();
+        for (let x = -60; x < 560; x += 56) { g.fillStyle = '#f0b400'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 28, y); g.lineTo(x - 32, y + 60); g.lineTo(x - 60, y + 60); g.fill(); }
+        g.restore();
+        g.fillStyle = '#1b2026'; g.globalAlpha = 0.0;
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fitText(g, b.label.toUpperCase(), 430, 700, 110); g.fillText(b.label.toUpperCase(), 256, 230);
+      g.font = '600 30px "Barlow", sans-serif'; g.fillStyle = '#f0b400'; g.fillText(b.hint, 256, 312);
+      // plaque rivetée
+      g.strokeStyle = '#e9ecef'; g.lineWidth = 4; g.strokeRect(60, 150, 392, 200);
+      g.fillStyle = '#e9ecef'; for (const [x, y] of [[72, 162], [440, 162], [72, 338], [440, 338]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+    } },
+    // Projets ECE : boîte couleur école, motif de circuit
+    circuit: { size: [0.9, 0.9, 0.9], flap: 0x0e7c86, paint(g, b) {
+      g.fillStyle = '#0e7c86'; g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 4;
+      for (let i = 0; i < 9; i++) {
+        const y = 30 + i * 56; g.beginPath(); g.moveTo(0, y); g.lineTo(80 + (i * 37) % 120, y); g.lineTo(110 + (i * 37) % 120, y + 28); g.lineTo(512, y + 28); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(80 + (i * 37) % 120, y, 7, 0, 7); g.fill();
+      }
+      g.fillStyle = '#0b5f67'; g.fillRect(48, 150, 416, 212);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = FONT(700, 54); g.fillStyle = '#7ee0e8'; g.fillText('{ C }', 256, 196);
+      g.fillStyle = '#fff'; fitText(g, b.label, 380, 700, 92); g.fillText(b.label, 256, 268);
+      g.font = '600 28px "Barlow", sans-serif'; g.fillStyle = '#cdeff2'; g.fillText(b.hint, 256, 330);
+    } },
+    // Musique : flight case noir à coins métalliques
+    flightcase: { size: [1.1, 0.7, 0.75], flap: 0x1b1d20, corners: true, paint(g, b) {
+      g.fillStyle = '#1b1d20'; g.fillRect(0, 0, 512, 512);
+      g.fillStyle = '#26292d'; for (let i = 0; i < 512; i += 8) g.fillRect(0, i, 512, 3);
+      g.fillStyle = '#b9c0c6'; g.fillRect(0, 0, 512, 22); g.fillRect(0, 490, 512, 22); g.fillRect(0, 0, 22, 512); g.fillRect(490, 0, 22, 512);
+      // médiator jaune
+      g.save(); g.translate(256, 170); g.fillStyle = '#f0b400'; g.beginPath(); g.moveTo(-46, -36); g.quadraticCurveTo(0, -62, 46, -36); g.quadraticCurveTo(40, 30, 0, 56); g.quadraticCurveTo(-40, 30, -46, -36); g.fill(); g.restore();
+      g.fillStyle = '#eef0f2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fitText(g, b.label.toUpperCase(), 400, 700, 100); g.fillText(b.label.toUpperCase(), 256, 300);
+      g.font = '600 28px "Barlow", sans-serif'; g.fillStyle = '#9aa3ab'; g.fillText(b.hint, 256, 372);
+    } },
+    // Randonnée : caisse verte avec des montagnes et un bouton lecture
+    mountain: { size: [0.9, 1.0, 0.9], flap: 0x3d6b4f, paint(g, b) {
+      g.fillStyle = '#3d6b4f'; g.fillRect(0, 0, 512, 512);
+      g.fillStyle = '#e8f1ec'; g.beginPath(); g.moveTo(40, 250); g.lineTo(160, 90); g.lineTo(230, 170); g.lineTo(310, 60); g.lineTo(472, 250); g.closePath(); g.fill();
+      g.fillStyle = '#3d6b4f'; g.beginPath(); g.moveTo(130, 130); g.lineTo(160, 90); g.lineTo(190, 128); g.lineTo(170, 120); g.lineTo(160, 136); g.lineTo(148, 122); g.closePath(); g.fill();
+      g.beginPath(); g.arc(256, 330, 0, 0, 0);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fitText(g, b.label, 400, 700, 100); g.fillText(b.label, 256, 320);
+      g.fillStyle = '#f0b400'; g.beginPath(); g.arc(256, 420, 40, 0, 7); g.fill();
+      g.fillStyle = '#1b2026'; g.beginPath(); g.moveTo(244, 400); g.lineTo(244, 440); g.lineTo(276, 420); g.fill();
+    } },
+    // Contact : colis rouge façon courrier, avec une enveloppe
+    mail: { size: [0.85, 0.75, 0.85], flap: 0xc8322b, paint(g, b) {
+      g.fillStyle = '#c8322b'; g.fillRect(0, 0, 512, 512);
+      g.fillStyle = '#fff';
+      for (let x = 0; x < 512; x += 64) { g.fillStyle = (x / 64) % 2 ? '#fff' : '#2c568c'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x, 32); g.fill(); g.beginPath(); g.moveTo(x, 512); g.lineTo(x + 32, 512); g.lineTo(x, 480); g.fill(); }
+      g.fillStyle = '#fff'; g.fillRect(146, 96, 220, 140);
+      g.strokeStyle = '#c8322b'; g.lineWidth = 8; g.beginPath(); g.moveTo(146, 96); g.lineTo(256, 180); g.lineTo(366, 96); g.stroke();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      fitText(g, b.label.toUpperCase(), 400, 700, 100); g.fillText(b.label.toUpperCase(), 256, 320);
+      g.font = '600 28px "Barlow", sans-serif'; g.fillText(b.hint, 256, 392);
+    } },
+  };
+  const photoImg = photoTex.image;
+  const inside = new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 1 });
   const tapeMat = new THREE.MeshStandardMaterial({ color: 0xd9c19a, roughness: 0.7 });
-  const flapGeo = new THREE.BoxGeometry(S / 2, 0.012, S);
-  const items = [];
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xc9ced3, metalness: 0.8, roughness: 0.3 });
 
   boxes.forEach((b, i) => {
-    const label = new THREE.MeshStandardMaterial({ map: labelTexture(b.label, b.hint), roughness: 0.85 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(S, S, S), [label, label, inside, flapMat, label, label]);
+    const st = STYLES[b.style] || STYLES.portrait;
+    const [sx, sy, sz] = st.size;
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    st.paint(c.getContext('2d'), b);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: st.corners ? 0.5 : 0.85 });
+    const flapMat = new THREE.MeshStandardMaterial({ color: st.flap, roughness: 0.85 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), [face, face, inside, flapMat, face, face]);
     body.castShadow = true; body.receiveShadow = true;
     const group = new THREE.Group();
     group.add(body);
     const flaps = [-1, 1].map(side => {
       const hinge = new THREE.Group();
-      hinge.position.set(side * S / 2, S / 2, 0);
-      const f = new THREE.Mesh(flapGeo, flapMat);
-      f.position.set(-side * S / 4, 0.006, 0);
+      hinge.position.set(side * sx / 2, sy / 2, 0);
+      const f = new THREE.Mesh(new THREE.BoxGeometry(sx / 2, 0.014, sz), flapMat);
+      f.position.set(-side * sx / 4, 0.007, 0);
       f.castShadow = true;
       hinge.add(f);
-      if (side === -1) {
-        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.004, S + 0.01), tapeMat);
-        tape.position.set(S / 4 - 0.035, 0.014, 0);
+      if (side === -1 && !st.corners) {
+        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.004, sz + 0.01), tapeMat);
+        tape.position.set(sx / 4 - 0.035, 0.016, 0);
         hinge.add(tape);
       }
       group.add(hinge);
       return { hinge, side };
     });
+    if (st.corners) {
+      const cg = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+        const m = new THREE.Mesh(cg, metalMat); m.position.set(x * sx / 2, y * sy / 2, z * sz / 2); body.add(m);
+      }
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 8, 20, Math.PI), metalMat);
+      handle.position.set(0, 0.05, sz / 2 + 0.02); body.add(handle);
+    }
     scene.add(group);
-    const item = { ...b, group, flaps, s: (i / boxes.length) * TOTAL + 0.6, open: 0, lift: 0, hover: 0 };
+    const item = { ...b, group, flaps, half: sy / 2, s: (i / boxes.length) * TOTAL, open: 0, lift: 0, hover: 0 };
     group.traverse(o => { o.userData.item = item; });
     items.push(item);
   });
@@ -190,14 +285,13 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     const t = new THREE.Mesh(tireGeo, tireMat); t.castShadow = true;
     g.add(t, new THREE.Mesh(rimGeo, rimMat));
     scene.add(g);
-    return { group: g, s: ((i + 0.5) / items.length) * TOTAL + 0.6 };
+    return { group: g, s: ((i + 0.5) / items.length) * TOTAL };
   });
 
   // --- Caméra ---
   const controls = new OrbitControls(camera, renderer.domElement);
-  const portraitScreen = container.clientWidth / container.clientHeight < 0.9;
-  // sur téléphone, on regarde la boucle dans le sens de la longueur pour qu'elle tienne à l'écran
-  const home = { target: new THREE.Vector3(0, 1.0, 0), dir: (portraitScreen ? new THREE.Vector3(0.9, 0.62, 0.32) : new THREE.Vector3(0.45, 0.55, 0.8)).normalize(), dist: 17 };
+    // sur téléphone, on regarde la boucle dans le sens de la longueur pour qu'elle tienne à l'écran
+  const home = { target: new THREE.Vector3(0, 1.0, 0), dir: new THREE.Vector3(0.35, 0.62, 0.8).normalize(), dist: 17 };
   controls.target.copy(home.target);
   controls.enableDamping = true; controls.enableZoom = false; controls.enablePan = false;
   controls.minPolarAngle = 0.55; controls.maxPolarAngle = 1.3;
@@ -208,14 +302,14 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     const w = container.clientWidth, h = container.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    home.dist = camera.aspect < 0.9 ? 13.5 / camera.aspect : Math.max(19.5, 28 / camera.aspect);
+    home.dist = camera.aspect < 0.9 ? 17.5 / camera.aspect : Math.max(24, 34 / camera.aspect);
     if (!busy && !inBox) {
       const dir = camera.position.clone().sub(controls.target);
       if (dir.lengthSq() < 0.01) dir.copy(home.dir);
       camera.position.copy(controls.target).add(dir.normalize().multiplyScalar(home.dist));
     }
     // sur téléphone, le tapis monte dans la moitié haute (le texte est en bas)
-    if (camera.aspect < 0.9) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else camera.clearViewOffset();
+    if (camera.aspect < 0.9) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else camera.setViewOffset(w, h, 0, h * 0.1, w, h);
     camera.updateProjectionMatrix();
   }
   camera.position.copy(home.target).addScaledVector(home.dir, home.dist);
@@ -233,7 +327,7 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     return hit ? hit.object.userData.item : null;
   }
   function screenPos(item) {
-    const v = item.group.position.clone(); v.y += S * 0.95;
+    const v = item.group.position.clone(); v.y += item.half * 2.1;
     v.project(camera);
     const r = renderer.domElement.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
@@ -267,7 +361,7 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
   }
   function place(item) {
     const pt = pointAt(item.s);
-    item.group.position.set(pt.x, BELT_Y + S / 2 + item.lift + item.hover * 0.12, pt.z);
+    item.group.position.set(pt.x, BELT_Y + item.half + item.lift + item.hover * 0.12, pt.z);
     item.group.rotation.y = pt.a + item.hover * 0.25;
     item.group.scale.setScalar(1 + item.hover * 0.15);
     const ang = item.open * 2.1;

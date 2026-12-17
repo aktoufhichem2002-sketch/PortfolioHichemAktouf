@@ -216,7 +216,7 @@ const projects = [
 ];
 
 const grid = document.getElementById('projectGrid');
-grid.innerHTML = projects.map(p => `
+grid.innerHTML = projects.filter(p => p.img).map(p => `
   <button type="button" class="tile tilt" data-id="${p.id}" data-tags="${p.tags.join(' ')}">
     <span class="tile-media">${p.img
       ? `<img src="${p.img}" alt="" loading="lazy" />`
@@ -328,13 +328,13 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
 
 /* ---------------- Cartons et univers ---------------- */
 const BOXES = [
-  { key: 'moi', label: 'Qui je suis', hint: 'alternance, écoles, outils' },
-  { key: 'parcours', label: 'Parcours', hint: 'de 2021 à aujourd\'hui' },
-  { key: 'projets', label: 'Projets', hint: '9 projets' },
-  { key: 'jeu', label: 'Le jeu', hint: 'jouable ici' },
-  { key: 'minios', label: 'MiniOS', hint: 'l\'interface' },
-  { key: 'musique', label: 'Musique', hint: 'guitare et piano' },
-  { key: 'contact', label: 'Contact', hint: 'écrire, appeler' },
+  { key: 'moi', label: 'Qui je suis', hint: 'Michelin, ECE, outils', style: 'portrait' },
+  { key: 'parcours', label: 'Parcours', hint: 'de 2021 à aujourd\'hui', style: 'stamps' },
+  { key: 'projets-but', label: 'Projets BUT', hint: 'IUT et ARaymond', style: 'crate' },
+  { key: 'projets-ece', label: 'Projets ECE', hint: 'jeu et MiniOS', style: 'circuit' },
+  { key: 'musique', label: 'Musique', hint: 'guitare et piano', style: 'flightcase' },
+  { key: 'randonnee', label: 'Randonnée', hint: 'la vidéo', style: 'mountain' },
+  { key: 'contact', label: 'Contact', hint: 'écrire, appeler', style: 'mail' },
 ];
 const labelOf = k => BOXES.find(b => b.key === k)?.label || k;
 const dive = document.getElementById('dive');
@@ -345,69 +345,126 @@ let switching = false;
 
 // liens vers les autres cartons dans la barre de chaque univers
 document.querySelectorAll('.universe').forEach(u => {
-  u.querySelector('.u-next').innerHTML = BOXES.filter(b => b.key !== u.dataset.key)
+  const self = u.dataset.parent || u.dataset.key;
+  u.querySelector('.u-next').innerHTML = BOXES.filter(b => b.key !== self)
     .map(b => `<button type="button" data-box="${b.key}">${b.label}</button>`).join('');
 });
 
 const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
+const parentOf = key => document.getElementById('u-' + key)?.dataset.parent || null;
+let detail = null; // univers « détail » ouvert par-dessus (le jeu, MiniOS)
 
-async function openBox(key, { instant = false, push = true } = {}) {
-  if (switching || !document.getElementById('u-' + key)) return;
-  switching = true;
-  tip.hidden = true;
-  if (current && current !== key) await closeBox({ push: false, quick: true });
-  if (push) history.pushState({ box: key }, '', '#/' + key);
-  document.body.classList.add('diving');
-  if (line && !instant) await line.enter(key);
-  else if (line) line.jumpInside(key);
-  const u = document.getElementById('u-' + key);
+function showUniverse(u) {
   u.hidden = false;
   u.scrollTop = 0;
-  document.body.classList.add('in-universe');
   u.classList.remove('leaving');
   void u.offsetWidth;
   u.classList.add('entering');
-  // les blocs de l'univers apparaissent l'un après l'autre
   u.querySelectorAll('.reveal').forEach(el => el.classList.add('shown'));
-  current = key;
-  document.title = labelOf(key) + ' — Hichem Aktouf';
-  onUniverse(key, true);
-  await wait(700);
-  u.classList.remove('entering');
-  u.querySelector('.u-back').focus({ preventScroll: true });
+  setTimeout(() => u.classList.remove('entering'), reduceMotion ? 0 : 700);
+}
+async function hideUniverse(u, ms = 550) {
+  u.classList.add('leaving');
+  await wait(ms);
+  u.hidden = true;
+  u.classList.remove('leaving');
+}
+function setHash(path, push) {
+  const url = path ? '#/' + path : location.pathname;
+  if (push) history.pushState({}, '', url); else history.replaceState({}, '', url);
+}
+
+async function openBox(key, { instant = false, push = true } = {}) {
+  if (switching || !document.getElementById('u-' + key)) return;
+  const parent = parentOf(key);
+  if (parent) return openDetail(key, { instant, push });
+  if (current === key && !detail) return;
+  switching = true;
+  tip.hidden = true;
+  if (detail) await closeDetail({ push: false, quick: true });
+  if (current && current !== key) { switching = false; await closeBox({ push: false, quick: true }); switching = true; }
+  if (current !== key) {
+    setHash(key, push);
+    document.body.classList.add('diving');
+    if (line && !instant) await line.enter(key);
+    else if (line) line.jumpInside(key);
+    const u = document.getElementById('u-' + key);
+    document.body.classList.add('in-universe');
+    showUniverse(u);
+    current = key;
+    document.title = labelOf(key) + ' — Hichem Aktouf';
+    onUniverse(key, true);
+    await wait(700);
+    u.querySelector('.u-back').focus({ preventScroll: true });
+  }
   switching = false;
 }
 
-async function closeBox({ push = true, quick = false } = {}) {
-  if (!current) return;
-  const key = current;
-  const u = document.getElementById('u-' + key);
+async function openDetail(key, { instant = false, push = true } = {}) {
+  const parent = parentOf(key);
+  if (current !== parent) await openBox(parent, { instant, push: false });
+  if (detail === key) return;
+  switching = true;
+  setHash(parent + '/' + key, push);
+  const p = document.getElementById('u-' + parent);
+  const d = document.getElementById('u-' + key);
+  p.classList.add('behind');
+  showUniverse(d);
+  detail = key;
+  onUniverse(key, true);
+  await wait(500);
+  p.hidden = true;
+  p.classList.remove('behind');
+  d.querySelector('.u-back').focus({ preventScroll: true });
+  switching = false;
+}
+
+async function closeDetail({ push = true, quick = false } = {}) {
+  if (!detail) return;
+  const key = detail;
+  const p = document.getElementById('u-' + parentOf(key));
   onUniverse(key, false);
-  u.classList.add('leaving');
-  await wait(quick ? 350 : 550);
-  u.hidden = true;
-  u.classList.remove('leaving');
+  p.hidden = false;
+  await hideUniverse(document.getElementById('u-' + key), quick ? 300 : 450);
+  detail = null;
+  if (push) setHash(current, true);
+  p.querySelector(`[data-detail="${key}"]`)?.focus({ preventScroll: true });
+}
+
+async function closeBox({ push = true, quick = false } = {}) {
+  if (!current || switching) return;
+  switching = true;
+  if (detail) await closeDetail({ push: false, quick: true });
+  const key = current;
+  onUniverse(key, false);
+  await hideUniverse(document.getElementById('u-' + key), quick ? 350 : 550);
   document.body.classList.remove('in-universe');
   current = null;
   document.title = 'Hichem Aktouf — supervision et automatisme industriel';
-  if (push) history.pushState({}, '', location.pathname);
+  if (push) setHash('', true);
   if (line) await line.exit();
   document.body.classList.remove('diving');
   document.querySelector(`.box-list [data-box="${key}"]`)?.focus({ preventScroll: true });
+  switching = false;
 }
 
 document.addEventListener('click', e => {
+  const d = e.target.closest('[data-detail]');
+  if (d) { openDetail(d.dataset.detail); return; }
   const b = e.target.closest('[data-box]');
   if (b) { e.preventDefault(); openBox(b.dataset.box); return; }
-  if (e.target.closest('.u-back')) closeBox();
+  const back = e.target.closest('.u-back');
+  if (back) { if (back.closest('[data-parent]')) closeDetail(); else closeBox(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && current && !dlg.open && !switching) closeBox();
+  if (e.key !== 'Escape' || !current || dlg.open || switching) return;
+  if (detail) closeDetail(); else closeBox();
 });
 window.addEventListener('popstate', () => {
-  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  if (key && key !== current) openBox(key, { push: false });
-  else if (!key && current) closeBox({ push: false });
+  const parts = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []).slice(1).filter(Boolean);
+  if (!parts.length) { if (current) closeBox({ push: false }); return; }
+  if (!parts[1] && detail && parts[0] === parentOf(detail)) { closeDetail({ push: false }); return; }
+  openBox(parts[1] || parts[0], { push: false });
 });
 
 // survol de la liste : le carton correspondant se met en avant sur le tapis
@@ -431,13 +488,13 @@ import('./scene.js').then(({ createLine }) => createLine(document.getElementById
   },
 })).then(l => {
   line = l;
-  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  if (key) openBox(key, { instant: true, push: false });
+  const parts = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []).slice(1).filter(Boolean);
+  if (parts.length) openBox(parts[1] || parts[0], { instant: true, push: false });
 }).catch(err => {
   console.error(err);
   document.querySelector('.landing').classList.add('no3d');
-  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
-  if (key) openBox(key, { push: false });
+  const parts = (location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/) || []).slice(1).filter(Boolean);
+  if (parts.length) openBox(parts[1] || parts[0], { push: false });
 });
 
 /* ---------------- Ce qui se passe à l'ouverture de chaque univers ---------------- */
@@ -446,6 +503,10 @@ function onUniverse(key, open) {
   if (key === 'jeu') {
     gameOpen = open;
     if (open) loadGame();
+  }
+  if (key === 'randonnee') {
+    const v = document.getElementById('hikeVideo');
+    if (open) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
   }
   if (key === 'parcours' && open) requestAnimationFrame(() => showStep(stops.length - 1, false, true));
 }
@@ -472,3 +533,13 @@ function loadGame() {
 }
 // la partie démarre toute seule à l'arrivée dans le carton
 function kick(g) { setTimeout(() => { if (gameOpen) g.press(257); }, 1100); }
+
+/* ---------------- Randonnée : le son ---------------- */
+const hikeSound = document.getElementById('hikeSound');
+hikeSound.addEventListener('click', () => {
+  const v = document.getElementById('hikeVideo');
+  v.muted = !v.muted;
+  if (!v.muted) v.play().catch(() => {});
+  hikeSound.setAttribute('aria-pressed', String(!v.muted));
+  hikeSound.textContent = v.muted ? 'Activer le son' : 'Couper le son';
+});
