@@ -121,6 +121,7 @@ export async function startGame(canvas, { isActive }) {
     frameDt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
     if (!isActive()) { down.clear(); return; }
+    ctx.clearRect(0, 0, W, H);
     instance.exports.web_frame();
     pressed = new Set();
   }

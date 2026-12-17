@@ -32,59 +32,43 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#aujourdhui">Aller au contenu</a>
-
-  <header class="topbar">
-    <a class="brand" href="#top">Hichem Aktouf</a>
-    <nav aria-label="Sections">
-      <a href="#parcours">Parcours</a>
-      <a href="#projets">Projets</a>
-      <a href="#musique">Musique</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+  <a class="skip" href="#boxList">Aller à la liste des cartons</a>
 
   <main id="top">
-    <!-- ============ HERO : ligne de convoyage 3D ============ -->
-    <section class="hero" aria-label="Présentation">
-      <div class="hero-scene" id="scene" role="img" aria-label="Ligne de convoyage en 3D : des pneus et des cartons circulent sur un tapis en boucle et passent devant un capteur."></div>
-
-      <div class="hero-overlay">
+    <!-- ============ ACCUEIL : le tapis et les cartons ============ -->
+    <section class="landing" aria-label="Accueil">
+      <div class="landing-scene" id="scene" role="img" aria-label="Tapis roulant en boucle avec ma photo au centre. Chaque carton sur le tapis ouvre une partie du portfolio."></div>
+      <div class="landing-overlay">
         <div class="hero-text">
           <h1 class="hero-name" aria-label="Hichem Aktouf"><span aria-hidden="true">Hichem</span><span aria-hidden="true">Aktouf</span></h1>
-          <p class="hero-lede">Élève ingénieur à l'ECE Lyon et alternant en supervision et automatisme industriel chez Michelin, à Clermont-Ferrand.</p>
+          <p class="hero-lede">Élève ingénieur à l'ECE Lyon, alternant en supervision et automatisme industriel chez Michelin.</p>
         </div>
-
-        <aside class="faceplate" aria-label="Pupitre de la ligne">
-          <div class="fp-head">
-            <span class="fp-title">Ligne de démo</span>
-            <span class="fp-status" id="fpStatus"><i class="lamp"></i><span>En marche</span></span>
-          </div>
-          <dl class="fp-values">
-            <div><dt>Pièces détectées</dt><dd id="fpCount">0</dd></div>
-            <div><dt>Vitesse</dt><dd><span id="fpSpeed">1,2</span> m/s</dd></div>
-          </dl>
-          <label class="fp-slider">
-            <span class="sr">Vitesse du tapis</span>
-            <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1.2" />
-          </label>
-          <div class="fp-buttons">
-            <button type="button" id="runBtn" class="btn-stop">Arrêter</button>
-            <button type="button" id="addBtn">Ajouter une pièce</button>
-          </div>
-          <p class="fp-log" id="fpLog" aria-live="polite">Cliquez sur une pièce pour la contrôler. Glissez pour tourner autour de la ligne.</p>
-        </aside>
+        <nav class="box-list" id="boxList" aria-label="Ouvrir un carton">
+          <p class="box-list-title">Choisis un carton sur le tapis</p>
+          <ul>
+            <li><button type="button" data-box="moi">Qui je suis</button></li>
+            <li><button type="button" data-box="parcours">Parcours</button></li>
+            <li><button type="button" data-box="projets">Projets</button></li>
+            <li><button type="button" data-box="jeu">Le jeu</button></li>
+            <li><button type="button" data-box="minios">MiniOS</button></li>
+            <li><button type="button" data-box="musique">Musique</button></li>
+            <li><button type="button" data-box="contact">Contact</button></li>
+          </ul>
+        </nav>
       </div>
+      <div class="box-tip" id="boxTip" hidden></div>
+      <div class="dive" id="dive" aria-hidden="true"></div>
     </section>
+  </main>
 
-
-    <div class="ticker" aria-label="Outils que j'utilise">
-      <ul class="ticker-row"><li>TIA Portal</li><li>FactoryTalk Optix</li><li>TwinCAT HMI</li><li>PROFINET</li><li>Modbus</li><li>OPC UA</li><li>KEPServerEX</li><li>Grafcet</li><li>Vijeo Designer</li><li>IO-Link</li><li>KiCad</li><li>Stäubli</li><li>Fanuc</li><li>C / C++</li><li>Python</li><li>EcoStruxure</li><li>RFID</li><li>KNX</li></ul>
-      <ul class="ticker-row" aria-hidden="true"><li>TIA Portal</li><li>FactoryTalk Optix</li><li>TwinCAT HMI</li><li>PROFINET</li><li>Modbus</li><li>OPC UA</li><li>KEPServerEX</li><li>Grafcet</li><li>Vijeo Designer</li><li>IO-Link</li><li>KiCad</li><li>Stäubli</li><li>Fanuc</li><li>C / C++</li><li>Python</li><li>EcoStruxure</li><li>RFID</li><li>KNX</li></ul>
-    </div>
-
-    <!-- ============ AUJOURD'HUI ============ -->
-    <section class="reveal today wrap" id="aujourdhui">
+  <section class="universe theme-light" id="u-moi" data-key="moi" hidden aria-label="Qui je suis">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Qui je suis</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="reveal today wrap">
       <figure class="today-photo tilt">
         <img src="assets/img/portrait.jpg" alt="Portrait de Hichem Aktouf" width="900" height="900" loading="lazy" />
       </figure>
@@ -104,9 +88,29 @@
         </ul>
       </div>
     </section>
+    <section class="reveal tools wrap" aria-labelledby="outils">
+      <h2 id="outils">Outils et certifications</h2>
+      <dl class="tool-list">
+        <div><dt>Programmation automate</dt><dd>LD, Grafcet / SFC, ST — TIA Portal, EcoStruxure, SoMachine, TwinCAT</dd></div>
+        <div><dt>Supervision et IHM</dt><dd>FactoryTalk Optix, TwinCAT HMI, AVEVA / Citect, Panorama, Vijeo Designer, Kepware (OPC)</dd></div>
+        <div><dt>Réseaux</dt><dd>Modbus RTU / TCP, PROFINET, Profibus, CAN, IO-Link, RFID</dd></div>
+        <div><dt>Robotique</dt><dd>Stäubli, Fanuc (formation chez Stäubli)</dd></div>
+        <div><dt>Électronique</dt><dd>KiCad, soudure CMS et traversant, Arduino, FPGA, Raspberry Pi</dd></div>
+        <div><dt>Code</dt><dd>C, C++, Python, SQL, HTML, CSS</dd></div>
+        <div><dt>Certifications</dt><dd>KNX, habilitation électrique B2V, permis B</dd></div>
+      </dl>
+    </section>
+    </div>
+  </section>
 
-    <!-- ============ PARCOURS (timeline) ============ -->
-    <section class="journey" id="parcours">
+  <section class="universe theme-panel" id="u-parcours" data-key="parcours" hidden aria-label="Parcours">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Parcours</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="journey">
       <div class="wrap">
         <h2>Parcours</h2>
         <p class="section-intro">Choisissez une étape pour voir le détail.</p>
@@ -123,9 +127,17 @@
         <article class="step-panel" id="stepPanel" role="tabpanel" aria-live="polite"></article>
       </div>
     </section>
+    </div>
+  </section>
 
-    <!-- ============ PROJETS + COMPÉTENCES ============ -->
-    <section class="reveal projects wrap" id="projets">
+  <section class="universe theme-blueprint" id="u-projets" data-key="projets" hidden aria-label="Projets">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Projets</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="reveal projects wrap">
       <div class="projects-head">
         <h2>Projets</h2>
         <p class="section-intro">Filtrez par compétence pour voir où je l'ai utilisée. Cliquez sur un projet pour le détail.</p>
@@ -141,15 +153,23 @@
       </div>
       <div class="grid" id="projectGrid"></div>
     </section>
+    </div>
+  </section>
 
-
-    <!-- ============ JEU ============ -->
-    <section class="play wrap" id="jeu">
+  <section class="universe theme-sky" id="u-jeu" data-key="jeu" hidden aria-label="Le jeu">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Le jeu</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="play">
       <div class="play-head">
         <h2>Jouer au Petit Aventurier</h2>
-        <p>Jeu de plateforme en C fait à l'ECE avec Samadi C. et Dewilde T. J'ai codé le générateur de niveaux : chaque partie tire une carte au hasard, toujours faisable. Ici, le vrai code C tourne dans le navigateur, limité aux 3 premiers niveaux.</p>
-        <p class="keys"><kbd>←</kbd> <kbd>→</kbd> pour courir, <kbd>Espace</kbd> pour sauter, <kbd>Entrée</kbd> pour valider. Pas besoin de cliquer : le jeu prend le clavier dès qu'il est à l'écran.</p>
+        <p>Notre jeu de plateforme en C (ECE, avec Samadi C. et Dewilde T.). J'ai codé le générateur de niveaux. C'est le vrai code C qui tourne ici, limité aux 3 premiers niveaux.</p>
+        <p class="keys"><kbd>←</kbd> <kbd>→</kbd> pour courir, <kbd>Espace</kbd> pour sauter, <kbd>Entrée</kbd> pour valider. La partie démarre toute seule.</p>
       </div>
+      <div class="clouds" aria-hidden="true"><i style="top:14%;width:120px;animation-duration:70s;animation-delay:-10s"></i><i style="top:26%;width:180px;animation-duration:95s;animation-delay:-50s"></i><i style="top:9%;width:90px;animation-duration:60s;animation-delay:-35s"></i><i style="top:38%;width:140px;animation-duration:110s;animation-delay:-80s"></i><i style="top:20%;width:100px;animation-duration:85s;animation-delay:-20s"></i></div>
       <div class="play-screen">
         <canvas id="gameCanvas" width="1000" height="600" aria-label="Le Petit Aventurier, jeu de plateforme"></canvas>
         <p class="play-loading" id="gameLoading">Chargement du jeu…</p>
@@ -161,32 +181,34 @@
         <button type="button" data-k="32" class="tp-jump">Sauter</button>
       </div>
     </section>
+    </div>
+  </section>
 
-    <!-- ============ MINIOS ============ -->
-    <section class="os wrap" id="minios">
+  <section class="universe theme-night" id="u-minios" data-key="minios" hidden aria-label="MiniOS">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>MiniOS</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="os wrap">
       <div class="play-head">
         <h2>L'interface de MiniOS</h2>
         <p>MiniOS simule un petit système d'exploitation en C : processus, ordonnanceur, mémoire, mutex et sémaphores. Voici notre interface graphique, avec les trois exécutions réelles du programme (Round Robin, priorité, équitable). Lancez la lecture, changez de politique, suivez un processus.</p>
       </div>
       <iframe class="os-frame" src="demos/minios/index.html" title="Interface graphique de MiniOS" loading="lazy"></iframe>
     </section>
+    </div>
+  </section>
 
-    <!-- ============ OUTILS ============ -->
-    <section class="reveal tools wrap" aria-labelledby="outils">
-      <h2 id="outils">Outils et certifications</h2>
-      <dl class="tool-list">
-        <div><dt>Programmation automate</dt><dd>LD, Grafcet / SFC, ST — TIA Portal, EcoStruxure, SoMachine, TwinCAT</dd></div>
-        <div><dt>Supervision et IHM</dt><dd>FactoryTalk Optix, TwinCAT HMI, AVEVA / Citect, Panorama, Vijeo Designer, Kepware (OPC)</dd></div>
-        <div><dt>Réseaux</dt><dd>Modbus RTU / TCP, PROFINET, Profibus, CAN, IO-Link, RFID</dd></div>
-        <div><dt>Robotique</dt><dd>Stäubli, Fanuc (formation chez Stäubli)</dd></div>
-        <div><dt>Électronique</dt><dd>KiCad, soudure CMS et traversant, Arduino, FPGA, Raspberry Pi</dd></div>
-        <div><dt>Code</dt><dd>C, C++, Python, SQL, HTML, CSS</dd></div>
-        <div><dt>Certifications</dt><dd>KNX, habilitation électrique B2V, permis B</dd></div>
-      </dl>
-    </section>
-
-    <!-- ============ MUSIQUE ============ -->
-    <section class="reveal music wrap" id="musique">
+  <section class="universe theme-stage" id="u-musique" data-key="musique" hidden aria-label="Musique">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Musique</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="reveal music wrap">
       <div class="music-text">
         <h2>Hors du travail : la musique</h2>
         <p>Je joue de la guitare et du piano dans un groupe, et c'est souvent moi qui l'organise : répétitions, choix des morceaux, préparation des concerts et des soirées privées.</p>
@@ -200,9 +222,17 @@
       </div>
       <p class="deck-hint">Cliquez sur la photo pour passer à la suivante.</p>
     </section>
+    </div>
+  </section>
 
-    <!-- ============ CONTACT ============ -->
-    <section class="contact" id="contact">
+  <section class="universe theme-ink" id="u-contact" data-key="contact" hidden aria-label="Contact">
+    <header class="u-bar">
+      <button type="button" class="u-back"><span class="u-box" aria-hidden="true"></span>Retour au tapis</button>
+      <p class="u-crumb">Tapis <span aria-hidden="true">›</span> <b>Contact</b></p>
+      <nav class="u-next" aria-label="Autres cartons"></nav>
+    </header>
+    <div class="u-body">
+    <section class="contact">
       <div class="wrap">
         <h2>On en parle ?</h2>
         <a class="mail" href="mailto:aktoufhichem2002@gmail.com">aktoufhichem2002@gmail.com</a>
@@ -212,10 +242,11 @@
           <li><a href="CV-Hichem-AKTOUF-TYPE.pdf" target="_blank" rel="noopener">Télécharger mon CV (PDF)</a></li>
           <li><a href="https://github.com/aktoufhichem2002-sketch/PortfolioHichemAktouf" target="_blank" rel="noopener">Code du site sur GitHub</a></li>
         </ul>
-        <p class="colophon">Site en HTML, CSS et JavaScript. La ligne 3D en haut de page est faite avec Three.js.</p>
+        <p class="colophon">Site en HTML, CSS et JavaScript. Le tapis 3D de l'accueil est fait avec Three.js.</p>
       </div>
     </section>
-  </main>
+    </div>
+  </section>
 
   <dialog class="project-dialog" id="projectDialog" aria-labelledby="dlgTitle">
     <form method="dialog"><button class="dlg-close" aria-label="Fermer">×</button></form>

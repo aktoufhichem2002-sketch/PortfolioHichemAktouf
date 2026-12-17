@@ -190,7 +190,7 @@ const projects = [
     id: 'minios', tags: ['logiciel'],
     title: 'MiniOS',
     meta: 'ECE Lyon · 2026 · équipe de 3',
-    img: null, glyph: 'C', link: ['#minios', 'Voir l\'interface'],
+    img: null, glyph: 'C', link: ['minios', 'Ouvrir le carton MiniOS'],
     short: 'Un petit système d\'exploitation simulé en C.',
     goal: 'Simuler en espace utilisateur ce que fait un système d\'exploitation.',
     list: [
@@ -204,7 +204,7 @@ const projects = [
     id: 'jeu', tags: ['logiciel'],
     title: 'Le Petit Aventurier',
     meta: 'ECE Lyon · 2026 · équipe de 3',
-    img: null, glyph: '2D', link: ['#jeu', 'Jouer à la démo'],
+    img: null, glyph: '2D', link: ['jeu', 'Ouvrir le carton du jeu'],
     short: 'Jeu de plateforme en C avec raylib. Ma partie : les 10 niveaux.',
     goal: 'Créer un jeu de plateforme 2D en C, en équipe.',
     list: [
@@ -252,7 +252,7 @@ function openProject(id) {
   document.getElementById('dlgList').innerHTML = p.list.map(l => `<li>${l}</li>`).join('');
   const link = document.getElementById('dlgLink');
   link.hidden = !p.link;
-  if (p.link) { link.href = p.link[0]; link.textContent = p.link[1]; }
+  if (p.link) { link.href = '#/' + p.link[0]; link.dataset.box = p.link[0]; link.textContent = p.link[1]; }
   dlg.showModal();
 }
 document.addEventListener('click', e => {
@@ -304,50 +304,6 @@ deck.addEventListener('click', e => {
 });
 layoutDeck();
 
-/* ---------------- Ligne 3D et pupitre ---------------- */
-const fpCount = document.getElementById('fpCount');
-const fpSpeed = document.getElementById('fpSpeed');
-const fpStatus = document.getElementById('fpStatus');
-const fpLog = document.getElementById('fpLog');
-const runBtn = document.getElementById('runBtn');
-const addBtn = document.getElementById('addBtn');
-const speed = document.getElementById('speed');
-const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const kindName = k => (k === 'tire' ? 'pneu' : 'carton');
-
-function setStatus(running) {
-  fpStatus.classList.toggle('stopped', !running);
-  fpStatus.querySelector('span').textContent = running ? 'En marche' : 'À l\'arrêt';
-  runBtn.textContent = running ? 'Arrêter' : 'Démarrer';
-  runBtn.classList.toggle('btn-stop', running);
-}
-
-import('./scene.js').then(({ createLine }) => {
-  const line = createLine(document.getElementById('scene'), {
-    onCount: n => { fpCount.textContent = n; },
-    onInspect: p => { fpLog.textContent = `Pièce n° ${p.id} (${kindName(p.kind)}) contrôlée : conforme.`; },
-  });
-  setStatus(line.state.running);
-  runBtn.addEventListener('click', () => {
-    const v = !line.state.running;
-    line.setRunning(v);
-    setStatus(v);
-    fpLog.textContent = v ? 'Ligne démarrée.' : 'Ligne arrêtée.';
-  });
-  addBtn.addEventListener('click', () => {
-    const p = line.addPiece();
-    fpLog.textContent = p ? `Pièce n° ${p.id} (${kindName(p.kind)}) ajoutée sur la ligne.` : 'Ligne pleine : plus de place sur le tapis.';
-  });
-  speed.addEventListener('input', () => {
-    const v = parseFloat(speed.value);
-    line.setSpeed(v);
-    fpSpeed.textContent = fmt(v);
-  });
-}).catch(() => {
-  document.querySelector('.hero').classList.add('no3d');
-  document.querySelector('.faceplate').hidden = true;
-});
-
 /* ---------------- Titre et apparitions au défilement ---------------- */
 document.querySelectorAll('.hero-name span').forEach((line, li) => {
   line.innerHTML = [...line.textContent].map((ch, i) => `<b style="--d:${li * 6 + i}">${ch}</b>`).join('');
@@ -369,42 +325,150 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   document.querySelectorAll('.reveal').forEach(el => el.classList.add('shown'));
 }
 
-/* ---------------- Route et personnage ---------------- */
-import('./road.js').then(({ createRoad }) => {
-  document.body.classList.add('has-road');
-  createRoad([
-    { id: 'top', label: 'Départ' },
-    { id: 'aujourdhui', label: "Aujourd'hui" },
-    { id: 'parcours', label: 'Parcours' },
-    { id: 'projets', label: 'Projets' },
-    { id: 'jeu', label: 'Jouer' },
-    { id: 'minios', label: 'MiniOS' },
-    { id: 'outils', label: 'Outils' },
-    { id: 'musique', label: 'Musique' },
-    { id: 'contact', label: 'Contact' },
-  ]);
+
+/* ---------------- Cartons et univers ---------------- */
+const BOXES = [
+  { key: 'moi', label: 'Qui je suis', hint: 'alternance, écoles, outils' },
+  { key: 'parcours', label: 'Parcours', hint: 'de 2021 à aujourd\'hui' },
+  { key: 'projets', label: 'Projets', hint: '9 projets' },
+  { key: 'jeu', label: 'Le jeu', hint: 'jouable ici' },
+  { key: 'minios', label: 'MiniOS', hint: 'l\'interface' },
+  { key: 'musique', label: 'Musique', hint: 'guitare et piano' },
+  { key: 'contact', label: 'Contact', hint: 'écrire, appeler' },
+];
+const labelOf = k => BOXES.find(b => b.key === k)?.label || k;
+const dive = document.getElementById('dive');
+const tip = document.getElementById('boxTip');
+let line = null;
+let current = null;
+let switching = false;
+
+// liens vers les autres cartons dans la barre de chaque univers
+document.querySelectorAll('.universe').forEach(u => {
+  u.querySelector('.u-next').innerHTML = BOXES.filter(b => b.key !== u.dataset.key)
+    .map(b => `<button type="button" data-box="${b.key}">${b.label}</button>`).join('');
 });
 
+const wait = ms => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
+
+async function openBox(key, { instant = false, push = true } = {}) {
+  if (switching || !document.getElementById('u-' + key)) return;
+  switching = true;
+  tip.hidden = true;
+  if (current && current !== key) await closeBox({ push: false, quick: true });
+  if (push) history.pushState({ box: key }, '', '#/' + key);
+  document.body.classList.add('diving');
+  if (line && !instant) await line.enter(key);
+  else if (line) line.jumpInside(key);
+  const u = document.getElementById('u-' + key);
+  u.hidden = false;
+  u.scrollTop = 0;
+  document.body.classList.add('in-universe');
+  u.classList.remove('leaving');
+  void u.offsetWidth;
+  u.classList.add('entering');
+  // les blocs de l'univers apparaissent l'un après l'autre
+  u.querySelectorAll('.reveal').forEach(el => el.classList.add('shown'));
+  current = key;
+  document.title = labelOf(key) + ' — Hichem Aktouf';
+  onUniverse(key, true);
+  await wait(700);
+  u.classList.remove('entering');
+  u.querySelector('.u-back').focus({ preventScroll: true });
+  switching = false;
+}
+
+async function closeBox({ push = true, quick = false } = {}) {
+  if (!current) return;
+  const key = current;
+  const u = document.getElementById('u-' + key);
+  onUniverse(key, false);
+  u.classList.add('leaving');
+  await wait(quick ? 350 : 550);
+  u.hidden = true;
+  u.classList.remove('leaving');
+  document.body.classList.remove('in-universe');
+  current = null;
+  document.title = 'Hichem Aktouf — supervision et automatisme industriel';
+  if (push) history.pushState({}, '', location.pathname);
+  if (line) await line.exit();
+  document.body.classList.remove('diving');
+  document.querySelector(`.box-list [data-box="${key}"]`)?.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-box]');
+  if (b) { e.preventDefault(); openBox(b.dataset.box); return; }
+  if (e.target.closest('.u-back')) closeBox();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && current && !dlg.open && !switching) closeBox();
+});
+window.addEventListener('popstate', () => {
+  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  if (key && key !== current) openBox(key, { push: false });
+  else if (!key && current) closeBox({ push: false });
+});
+
+// survol de la liste : le carton correspondant se met en avant sur le tapis
+document.querySelectorAll('.box-list button').forEach(b => {
+  b.addEventListener('mouseenter', () => line?.highlight(b.dataset.box));
+  b.addEventListener('focus', () => line?.highlight(b.dataset.box));
+  b.addEventListener('mouseleave', () => line?.highlight(null));
+  b.addEventListener('blur', () => line?.highlight(null));
+});
+
+import('./scene.js').then(({ createLine }) => createLine(document.getElementById('scene'), {
+  boxes: BOXES,
+  photo: 'assets/img/moi-detoure.png',
+  onPick: key => openBox(key),
+  onHover: (key, pos) => {
+    document.querySelectorAll('.box-list button').forEach(b => b.classList.toggle('lit', b.dataset.box === key));
+    if (!key) { tip.hidden = true; return; }
+    tip.hidden = false;
+    tip.textContent = 'Ouvrir : ' + labelOf(key);
+    tip.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+  },
+})).then(l => {
+  line = l;
+  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  if (key) openBox(key, { instant: true, push: false });
+}).catch(err => {
+  console.error(err);
+  document.querySelector('.landing').classList.add('no3d');
+  const key = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  if (key) openBox(key, { push: false });
+});
+
+/* ---------------- Ce qui se passe à l'ouverture de chaque univers ---------------- */
+let game = null, gameLoading = null;
+function onUniverse(key, open) {
+  if (key === 'jeu') {
+    gameOpen = open;
+    if (open) loadGame();
+  }
+  if (key === 'parcours' && open) requestAnimationFrame(() => showStep(stops.length - 1, false, true));
+}
+
 /* ---------------- Le Petit Aventurier ---------------- */
+let gameOpen = false;
 const gameCanvas = document.getElementById('gameCanvas');
-let gameVisible = false;
-const gameSection = document.getElementById('jeu');
-new IntersectionObserver(([e]) => { gameVisible = e.intersectionRatio > 0.55; }, { threshold: [0, 0.55, 0.8, 1] }).observe(gameCanvas);
-let gameStarted = false;
-new IntersectionObserver(([e]) => {
-  if (!e.isIntersecting || gameStarted) return;
-  gameStarted = true;
-  import('../../demos/aventurier/game.js').then(({ startGame }) => startGame(gameCanvas, { isActive: () => gameVisible && !document.hidden }))
-    .then(game => {
-      document.getElementById('gameLoading').remove();
-      // lance la partie tout seul quand le jeu arrive à l'écran : pas de clic, pas de touche à chercher
-      const kick = () => { if (gameVisible) { game.press(257); } else setTimeout(kick, 300); };
-      setTimeout(kick, 1400);
-      gameSection.querySelectorAll('.touchpad button').forEach(b => {
+function loadGame() {
+  if (gameLoading) { gameLoading.then(g => g && kick(g)); return; }
+  gameLoading = import('../../demos/aventurier/game.js')
+    .then(({ startGame }) => startGame(gameCanvas, { isActive: () => gameOpen && !document.hidden && !dlg.open }))
+    .then(g => {
+      game = g;
+      document.getElementById('gameLoading')?.remove();
+      document.querySelectorAll('.touchpad button').forEach(b => {
         const k = +b.dataset.k;
-        b.addEventListener('pointerdown', ev => { ev.preventDefault(); game.hold(k, true); });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => game.hold(k, false)));
+        b.addEventListener('pointerdown', ev => { ev.preventDefault(); g.hold(k, true); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => g.hold(k, false)));
       });
+      kick(g);
+      return g;
     })
-    .catch(() => { document.getElementById('gameLoading').textContent = 'Le jeu n\'a pas pu se charger sur ce navigateur.'; });
-}, { rootMargin: '400px 0px' }).observe(gameSection);
+    .catch(() => { const l = document.getElementById('gameLoading'); if (l) l.textContent = 'Le jeu n\'a pas pu se charger sur ce navigateur.'; return null; });
+}
+// la partie démarre toute seule à l'arrivée dans le carton
+function kick(g) { setTimeout(() => { if (gameOpen) g.press(257); }, 1100); }
