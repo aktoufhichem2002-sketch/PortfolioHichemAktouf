@@ -1,250 +1,195 @@
 <!DOCTYPE html>
 <html lang="fr">
-    <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DL6KLC4P7W"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-DL6KLC4P7W');
-</script>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Choisissez votre expérience</title>
-  <meta name="description" content="Choisissez la version PC ou Smartphone de mon portfolio.">
-    
-  <!-- Design de base -->
-  <style>
-    :root{
-      --bg-dim: 0.6;
-      --glass: rgba(255,255,255,0.14);
-      --glass-hover: rgba(255,255,255,0.26);
-      --text: #ffffff;
-      --accent: #59d4ff;
-      --shadow: rgba(0,0,0,0.35);
-      --radius: 16px;
-      --blur: 14px;
-      --speed: 700ms;
-      --stagger: 120ms;
-    }
+  <title>Hichem Aktouf — supervision et automatisme industriel</title>
+  <meta name="description" content="Portfolio de Hichem Aktouf, élève ingénieur à l'ECE Lyon et alternant en supervision et automatisme industriel chez Michelin." />
+  <meta property="og:title" content="Hichem Aktouf — supervision et automatisme industriel" />
+  <meta property="og:description" content="Élève ingénieur à l'ECE Lyon, alternant chez Michelin. Automates, supervision, IHM." />
+  <meta property="og:image" content="assets/img/portrait.jpg" />
+  <meta name="theme-color" content="#d7dbdf" />
 
-    * { box-sizing: border-box; }
-
-    html, body {
-      height: 100%;
-      margin: 0;
-      background: #000;
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    .background {
-      position: fixed; inset: 0;
-      z-index: -1;
-    }
-    .background::after{
-      content:"";
-      position: absolute; inset:0;
-      background: rgba(0,0,0,var(--bg-dim));
-    }
-    .background video{
-      width: 100%; height: 100%;
-      object-fit: cover;
-    }
-
-    .wrap {
-      min-height: 100%;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-
-    .card {
-      width: min(960px, 92vw);
-      border-radius: var(--radius);
-      backdrop-filter: blur(var(--blur));
-      -webkit-backdrop-filter: blur(var(--blur));
-      background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.06));
-      box-shadow: 0 20px 60px var(--shadow);
-      border: 1px solid rgba(255,255,255,0.18);
-      overflow: hidden;
-      padding: clamp(20px, 5vw, 40px);
-    }
-
-    .fade-blur {
-      opacity: 0;
-      transform: translateY(12px);
-      filter: blur(6px);
-      animation: in var(--speed) ease forwards;
-    }
-    .fade-blur.delay-1 { animation-delay: calc(var(--stagger) * 1); }
-    .fade-blur.delay-2 { animation-delay: calc(var(--stagger) * 2); }
-    .fade-blur.delay-3 { animation-delay: calc(var(--stagger) * 3); }
-
-    @keyframes in {
-      to { opacity: 1; transform: none; filter: blur(0); }
-    }
-
-    .title {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin: 0 0 16px 0;
-      font-size: clamp(26px, 3.8vw, 44px);
-      line-height: 1.1;
-      text-shadow: 0 4px 24px rgba(0,0,0,0.45);
-    }
-
-    .subtitle {
-      margin: 0 0 28px 0;
-      font-size: clamp(14px, 2.4vw, 18px);
-      color: rgba(255,255,255,0.85);
-    }
-
-    .choices {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0,1fr));
-      gap: clamp(14px, 3vw, 24px);
-    }
-
-    .choice {
-      position: relative;
-      isolation: isolate;
-      border-radius: var(--radius);
-      padding: clamp(18px, 3.2vw, 28px);
-      background: var(--glass);
-      border: 1px solid rgba(255,255,255,0.18);
-      backdrop-filter: blur(var(--blur));
-      -webkit-backdrop-filter: blur(var(--blur));
-      box-shadow: 0 10px 30px var(--shadow);
-      transition: transform 240ms ease, background 240ms ease, border-color 240ms ease;
-      cursor: pointer;
-      overflow: hidden;
-    }
-
-    .choice:hover{
-      transform: translateY(-4px);
-      background: var(--glass-hover);
-      border-color: rgba(255,255,255,0.28);
-    }
-
-    .choice .row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .icon {
-      width: clamp(36px, 5vw, 54px);
-      height: clamp(36px, 5vw, 54px);
-      display: grid; place-items: center;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.2);
-    }
-
-    .label {
-      font-size: clamp(18px, 2.7vw, 22px);
-      font-weight: 700;
-    }
-
-    .hint {
-      margin-top: 6px;
-      color: rgba(255,255,255,0.82);
-      font-size: clamp(12px, 2.2vw, 14px);
-    }
-
-    .pill {
-      position: absolute;
-      inset: auto 16px 16px auto;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(89,212,255,0.16);
-      border: 1px solid rgba(89,212,255,0.4);
-      color: #dff7ff;
-      font-size: 12px;
-    }
-
-      
-    @media (max-width: 720px){
-      .choices { grid-template-columns: 1fr; }
-      .pill { position: static; display: inline-block; margin-top: 10px; }
-    }
-  </style>
-
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DL6KLC4P7W"></script>
   <script>
-    function goToPC(){ window.location.href = "web_index.html"; }
-    function goToSmartphone(){ window.location.href = "SMARTPHONE.html"; }
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-DL6KLC4P7W');
+  </script>
 
-    const AUTO_REDIRECT_MOBILE = false;
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/site.css" />
 
-    function isMobile() {
-      const ua = navigator.userAgent || navigator.vendor || window.opera;
-      const uaMatch =
-        /android|iphone|ipad|ipod|windows phone|mobile/i.test(ua);
-      const smallViewport = Math.min(window.innerWidth, window.innerHeight) <= 600;
-      return uaMatch || smallViewport;
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const q = new URLSearchParams(location.search);
-      const override = q.get("override") === "1";
-      if (AUTO_REDIRECT_MOBILE && !override && isMobile()) {
-        window.location.replace("SMARTPHONE.html?auto=1");
-        return;
-      }
-    });
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
   </script>
 </head>
-  
 <body>
+  <a class="skip" href="#aujourdhui">Aller au contenu</a>
 
-  <div class="background" aria-hidden="true">
-    <video autoplay muted loop playsinline>
-      <source src="fond2.mp4" type="video/mp4" />
-      Votre navigateur ne supporte pas la vidéo de fond.
-    </video>
-  </div>
+  <header class="topbar">
+    <a class="brand" href="#top">Hichem Aktouf</a>
+    <nav aria-label="Sections">
+      <a href="#parcours">Parcours</a>
+      <a href="#projets">Projets</a>
+      <a href="#musique">Musique</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
 
-  <main class="wrap">
-    <section class="card">
-      <h1 class="title fade-blur">
-        <span style="opacity:0.85;">Bienvenue&nbsp;!</span>
-        <span style="color: var(--accent);">Choisissez votre mode</span>
-      </h1>
+  <main id="top">
+    <!-- ============ HERO : ligne de convoyage 3D ============ -->
+    <section class="hero" aria-label="Présentation">
+      <div class="hero-scene" id="scene" role="img" aria-label="Ligne de convoyage en 3D : des pneus et des cartons circulent sur un tapis en boucle et passent devant un capteur."></div>
 
-      <p class="subtitle fade-blur delay-1">
-        Sélectionnez l’expérience la plus adaptée à votre appareil.
-      </p>
+      <div class="hero-overlay">
+        <div class="hero-text">
+          <h1 class="hero-name"><span>Hichem</span><span>Aktouf</span></h1>
+          <p class="hero-lede">Élève ingénieur à l'ECE Lyon et alternant en supervision et automatisme industriel chez Michelin, à Clermont-Ferrand.</p>
+        </div>
 
-      <div class="choices fade-blur delay-2">
-
-        <!-- Version PC -->
-        <article class="choice" onclick="goToPC()">
-          <div class="row">
-            <div class="icon">💻</div>
-            <div>
-              <div class="label">Version PC</div>
-              <div class="hint">Interface complète, idéale pour grand écran.</div>
-            </div>
+        <aside class="faceplate" aria-label="Pupitre de la ligne">
+          <div class="fp-head">
+            <span class="fp-title">Ligne de démo</span>
+            <span class="fp-status" id="fpStatus"><i class="lamp"></i><span>En marche</span></span>
           </div>
-        </article>
-
-        <!-- Version Smartphone -->
-        <article class="choice" onclick="goToSmartphone()">
-          <div class="row">
-            <div class="icon">📱</div>
-            <div>
-              <div class="label">Version Smartphone</div>
-              <div class="hint">Navigation simple et rapide, optimisée mobile.</div>
-            </div>
+          <dl class="fp-values">
+            <div><dt>Pièces détectées</dt><dd id="fpCount">0</dd></div>
+            <div><dt>Vitesse</dt><dd><span id="fpSpeed">1,2</span> m/s</dd></div>
+          </dl>
+          <label class="fp-slider">
+            <span class="sr">Vitesse du tapis</span>
+            <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1.2" />
+          </label>
+          <div class="fp-buttons">
+            <button type="button" id="runBtn" class="btn-stop">Arrêter</button>
+            <button type="button" id="addBtn">Ajouter une pièce</button>
           </div>
-        </article>
+          <p class="fp-log" id="fpLog" aria-live="polite">Cliquez sur une pièce pour la contrôler. Glissez pour tourner autour de la ligne.</p>
+        </aside>
+      </div>
+    </section>
 
+    <!-- ============ AUJOURD'HUI ============ -->
+    <section class="today wrap" id="aujourdhui">
+      <figure class="today-photo tilt">
+        <img src="assets/img/portrait.jpg" alt="Portrait de Hichem Aktouf" width="900" height="600" loading="lazy" />
+      </figure>
+      <div class="today-text">
+        <h2>Ce que je fais aujourd'hui</h2>
+        <p>Je suis en cycle ingénieur à l'<strong>ECE Lyon</strong>, en formation <em>Digital Transformation &amp; Innovation</em>, en alternance.</p>
+        <p>Chez <strong>Michelin</strong>, je travaille dans l'équipe d'ingénierie LTF (Layout, Transitic, Flow) sur le site des Carmes. Mon sujet : la supervision industrielle des lignes de transitique, sur l'environnement Rockwell et FactoryTalk Optix.</p>
+        <p>Avant ça, j'ai passé deux ans chez ARaymond France à migrer la supervision technique de deux sites, et j'ai obtenu mon BUT GEII en automatisme et informatique industrielle.</p>
+        <ul class="facts">
+          <li><b>Automates</b> Rockwell, Siemens, Schneider, Beckhoff</li>
+          <li><b>Supervision</b> FT Optix, TwinCAT HMI, AVEVA, Panorama</li>
+          <li><b>Anglais</b> TOEIC 770</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ PARCOURS (timeline) ============ -->
+    <section class="journey" id="parcours">
+      <div class="wrap">
+        <h2>Parcours</h2>
+        <p class="section-intro">Choisissez une étape pour voir le détail.</p>
+      </div>
+      <div class="track wrap" role="tablist" aria-label="Étapes du parcours">
+        <div class="track-line" aria-hidden="true"><span class="track-fill" id="trackFill"></span></div>
+        <button role="tab" class="stop" data-step="0" aria-selected="false"><span class="year">2021</span><span class="what">Licence informatique</span></button>
+        <button role="tab" class="stop" data-step="1" aria-selected="false"><span class="year">2022</span><span class="what">Prépa ESISAR</span></button>
+        <button role="tab" class="stop" data-step="2" aria-selected="false"><span class="year">2023</span><span class="what">BUT GEII</span></button>
+        <button role="tab" class="stop" data-step="3" aria-selected="false"><span class="year">2024</span><span class="what">ARaymond France</span></button>
+        <button role="tab" class="stop" data-step="4" aria-selected="true"><span class="year">2026</span><span class="what">ECE Lyon et Michelin</span></button>
+      </div>
+      <div class="wrap">
+        <article class="step-panel" id="stepPanel" role="tabpanel" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <!-- ============ PROJETS + COMPÉTENCES ============ -->
+    <section class="projects wrap" id="projets">
+      <div class="projects-head">
+        <h2>Projets</h2>
+        <p class="section-intro">Filtrez par compétence pour voir où je l'ai utilisée. Cliquez sur un projet pour le détail.</p>
+        <div class="chips" role="group" aria-label="Filtrer par compétence">
+          <button class="chip" aria-pressed="true" data-tag="all">Tout</button>
+          <button class="chip" aria-pressed="false" data-tag="automates">Automates</button>
+          <button class="chip" aria-pressed="false" data-tag="supervision">Supervision et IHM</button>
+          <button class="chip" aria-pressed="false" data-tag="reseaux">Réseaux industriels</button>
+          <button class="chip" aria-pressed="false" data-tag="robotique">Robotique</button>
+          <button class="chip" aria-pressed="false" data-tag="electronique">Électronique</button>
+          <button class="chip" aria-pressed="false" data-tag="logiciel">Logiciel</button>
+        </div>
+      </div>
+      <div class="grid" id="projectGrid"></div>
+    </section>
+
+    <!-- ============ OUTILS ============ -->
+    <section class="tools wrap" aria-labelledby="outils">
+      <h2 id="outils">Outils et certifications</h2>
+      <dl class="tool-list">
+        <div><dt>Programmation automate</dt><dd>LD, Grafcet / SFC, ST — TIA Portal, EcoStruxure, SoMachine, TwinCAT</dd></div>
+        <div><dt>Supervision et IHM</dt><dd>FactoryTalk Optix, TwinCAT HMI, AVEVA / Citect, Panorama, Vijeo Designer, Kepware (OPC)</dd></div>
+        <div><dt>Réseaux</dt><dd>Modbus RTU / TCP, PROFINET, Profibus, CAN, IO-Link, RFID</dd></div>
+        <div><dt>Robotique</dt><dd>Stäubli, Fanuc (formation chez Stäubli)</dd></div>
+        <div><dt>Électronique</dt><dd>KiCad, soudure CMS et traversant, Arduino, FPGA, Raspberry Pi</dd></div>
+        <div><dt>Code</dt><dd>C, C++, Python, SQL, HTML, CSS</dd></div>
+        <div><dt>Certifications</dt><dd>KNX, habilitation électrique B2V, permis B</dd></div>
+      </dl>
+    </section>
+
+    <!-- ============ MUSIQUE ============ -->
+    <section class="music wrap" id="musique">
+      <div class="music-text">
+        <h2>Hors du travail : la musique</h2>
+        <p>Je joue de la guitare et du piano dans un groupe, et c'est souvent moi qui l'organise : répétitions, choix des morceaux, préparation des concerts et des soirées privées.</p>
+        <p>Je compose aussi sur FL Studio et Logic Pro. Le reste du temps : photo de nature, randonnée, foot et volley.</p>
+      </div>
+      <div class="deck" id="deck" aria-label="Photos de concerts">
+        <button type="button" class="deck-card" style="--i:0"><img src="assets/img/scene-guitare.jpg" alt="Hichem à la guitare sur scène" loading="lazy" /></button>
+        <button type="button" class="deck-card" style="--i:1"><img src="assets/img/scene-piano.jpg" alt="Hichem au clavier pendant un concert" loading="lazy" /></button>
+        <button type="button" class="deck-card" style="--i:2"><img src="assets/img/guitare-portrait.jpg" alt="Hichem en concert, guitare électrique" loading="lazy" /></button>
+        <button type="button" class="deck-card" style="--i:3"><img src="assets/img/scene-orga.jpg" alt="Hichem en coulisses pendant la préparation d'un concert" loading="lazy" /></button>
+      </div>
+      <p class="deck-hint">Cliquez sur la photo pour passer à la suivante.</p>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="contact" id="contact">
+      <div class="wrap">
+        <h2>On en parle ?</h2>
+        <a class="mail" href="mailto:aktoufhichem2002@gmail.com">aktoufhichem2002@gmail.com</a>
+        <ul class="contact-links">
+          <li><a href="tel:+33751395064">+33 7 51 39 50 64</a></li>
+          <li><a href="https://www.linkedin.com/in/hichem-aktouf-6b9915239/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="CV-Hichem-AKTOUF-TYPE.pdf" target="_blank" rel="noopener">Télécharger mon CV (PDF)</a></li>
+          <li><a href="https://github.com/aktoufhichem2002-sketch/PortfolioHichemAktouf" target="_blank" rel="noopener">Code du site sur GitHub</a></li>
+        </ul>
+        <p class="colophon">Site en HTML, CSS et JavaScript. La ligne 3D en haut de page est faite avec Three.js.</p>
       </div>
     </section>
   </main>
 
+  <dialog class="project-dialog" id="projectDialog" aria-labelledby="dlgTitle">
+    <form method="dialog"><button class="dlg-close" aria-label="Fermer">×</button></form>
+    <img id="dlgImg" alt="" />
+    <div class="dlg-body">
+      <p class="dlg-meta" id="dlgMeta"></p>
+      <h3 id="dlgTitle"></h3>
+      <p id="dlgGoal"></p>
+      <ul id="dlgList"></ul>
+    </div>
+  </dialog>
+
+  <noscript><p class="noscript">La ligne 3D et le détail des projets ont besoin de JavaScript.</p></noscript>
+  <script type="module" src="assets/js/main.js"></script>
 </body>
 </html>
