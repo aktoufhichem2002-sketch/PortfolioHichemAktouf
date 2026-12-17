@@ -19,6 +19,7 @@ const steps = [
   {
     when: '2023 – 2026',
     title: 'BUT GEII, parcours automatisme et informatique industrielle',
+    logo: ['assets/img/logo-iut1.png', 'IUT1, Université Grenoble Alpes'],
     place: 'IUT1, Université Grenoble Alpes',
     text: 'Trois ans entre électronique, électrotechnique, automates et supervision. Diplôme obtenu en 2026.',
     list: [
@@ -37,6 +38,7 @@ const steps = [
   {
     when: 'Depuis 2026',
     title: 'Cycle ingénieur à l\'ECE Lyon, alternance chez Michelin',
+    logo: ['assets/img/logo-ece.png', 'ECE, école d\'ingénieurs'],
     place: 'ECE Lyon · Michelin, site des Carmes, Clermont-Ferrand',
     text: 'Formation Digital Transformation & Innovation. Chez Michelin, je suis alternant ingénieur en supervision et automatisme industriel dans l\'équipe LTF (Layout, Transitic, Flow) : supervision des lignes de transitique sur l\'environnement Rockwell et FactoryTalk Optix.',
   },
@@ -62,6 +64,7 @@ function showStep(i, focus = false, instant = false) {
   panel.classList.remove('in');
   void panel.offsetWidth; // relance l'animation
   panel.innerHTML = `
+    ${s.logo ? `<img class="step-logo" src="${s.logo[0]}" alt="${s.logo[1]}" />` : ''}
     <p class="step-when">${s.when}</p>
     <h3>${s.title}</h3>
     <p class="step-place">${s.place}</p>
@@ -341,3 +344,24 @@ import('./scene.js').then(({ createLine }) => {
   document.querySelector('.hero').classList.add('no3d');
   document.querySelector('.faceplate').hidden = true;
 });
+
+/* ---------------- Titre et apparitions au défilement ---------------- */
+document.querySelectorAll('.hero-name span').forEach((line, li) => {
+  line.innerHTML = [...line.textContent].map((ch, i) => `<b style="--d:${li * 6 + i}">${ch}</b>`).join('');
+});
+document.documentElement.classList.add('ready');
+
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); }
+  }), { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // les tuiles de projet arrivent l'une après l'autre
+  document.querySelectorAll('.tile').forEach((tile, i) => {
+    tile.classList.add('reveal');
+    tile.style.setProperty('--delay', `${(i % 3) * 90}ms`);
+    io.observe(tile);
+  });
+} else {
+  document.querySelectorAll('.reveal').forEach(el => el.classList.add('shown'));
+}

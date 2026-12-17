@@ -152,6 +152,106 @@ export function createLine(container, hooks = {}) {
   lamp.position.set(sp.x, BELT_Y + 0.7, sp.z + W + 0.2);
   scene.add(lamp);
 
+
+  // --- Bras robot au centre : passe d'une ligne à l'autre ---
+  const ARM_X = -1.2;
+  const L1 = 1.45, L2 = 1.35, SH_Y = 1.05;
+  const armMat = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.45, metalness: 0.15 });
+  const jointMat = new THREE.MeshStandardMaterial({ color: 0x2b3137, roughness: 0.5 });
+  const armBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.3, 28), jointMat);
+  armBase.position.set(ARM_X, 0.15, 0);
+  armBase.castShadow = true;
+  scene.add(armBase);
+  const turret = new THREE.Group();
+  turret.position.set(ARM_X, 0.3, 0);
+  scene.add(turret);
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, SH_Y - 0.3, 24), armMat);
+  column.position.y = (SH_Y - 0.3) / 2;
+  column.castShadow = true;
+  turret.add(column);
+  const shoulder = new THREE.Group();
+  shoulder.position.y = SH_Y - 0.3;
+  turret.add(shoulder);
+  const sj = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 20), jointMat);
+  sj.rotation.x = Math.PI / 2;
+  shoulder.add(sj);
+  const up = new THREE.Mesh(new THREE.BoxGeometry(L1, 0.26, 0.3), armMat);
+  up.position.x = L1 / 2; up.castShadow = true;
+  shoulder.add(up);
+  const elbow = new THREE.Group();
+  elbow.position.x = L1;
+  shoulder.add(elbow);
+  const ej = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.4, 20), jointMat);
+  ej.rotation.x = Math.PI / 2;
+  elbow.add(ej);
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(L2, 0.2, 0.22), armMat);
+  fore.position.x = L2 / 2; fore.castShadow = true;
+  elbow.add(fore);
+  const wrist = new THREE.Group();
+  wrist.position.x = L2;
+  elbow.add(wrist);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 16), jointMat);
+  flange.position.y = -0.09;
+  wrist.add(flange);
+  const fingers = [];
+  for (const s of [-1, 1]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.16), new THREE.MeshStandardMaterial({ color: 0xf0b400 }));
+    f.position.set(s * 0.1, -0.28, 0);
+    wrist.add(f); fingers.push(f);
+  }
+
+  // Colonne lumineuse à côté du bras
+  const tower = new THREE.Group();
+  tower.position.set(ARM_X - 1.4, 0, -0.9);
+  scene.add(tower);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 10), jointMat);
+  pole.position.y = 0.65;
+  tower.add(pole);
+  const lights = {};
+  [['red', 0xc8322b, 1.42], ['amber', 0xf0b400, 1.62], ['green', 0x2f8f5b, 1.82]].forEach(([k, c, y]) => {
+    const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, transparent: true, opacity: 0.55, roughness: 0.3 });
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 20), m);
+    seg.position.y = y;
+    tower.add(seg);
+    lights[k] = m;
+  });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 20), jointMat);
+  cap.position.y = 1.94;
+  tower.add(cap);
+  function setLight(k, on) {
+    lights[k].emissiveIntensity = on ? 1.1 : 0;
+    lights[k].opacity = on ? 1 : 0.45;
+  }
+
+  // Cinématique inverse à deux segments, dans le plan du bras
+  function reach(d, h) {
+    const c = Math.min(1, Math.max(-1, (d * d + h * h - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+    const q2 = -Math.acos(c);
+    const q1 = Math.atan2(h, d) - Math.atan2(L2 * Math.sin(q2), L1 + L2 * Math.cos(q2));
+    shoulder.rotation.z = q1;
+    elbow.rotation.z = q2;
+    wrist.rotation.z = -(q1 + q2); // pince toujours verticale
+  }
+  const ease = x => x * x * (3 - 2 * x);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const HIGH = 1.0, LOW = 0.25;
+  function poseArm(t) {
+    // cycle de 6 s : prise devant, transfert, dépose derrière, retour
+    const T = t % 6;
+    let yaw, h, grip;
+    if (T < 1) { yaw = -Math.PI / 2; h = lerp(HIGH, LOW, ease(T)); grip = 0; }
+    else if (T < 1.5) { yaw = -Math.PI / 2; h = lerp(LOW, HIGH, ease((T - 1) / 0.5)); grip = 1; }
+    else if (T < 3.3) { yaw = lerp(-Math.PI / 2, Math.PI / 2, ease((T - 1.5) / 1.8)); h = HIGH; grip = 1; }
+    else if (T < 4) { yaw = Math.PI / 2; h = lerp(HIGH, LOW, ease((T - 3.3) / 0.7)); grip = 1; }
+    else if (T < 4.4) { yaw = Math.PI / 2; h = lerp(LOW, HIGH, ease((T - 4) / 0.4)); grip = 0; }
+    else { yaw = lerp(Math.PI / 2, -Math.PI / 2, ease((T - 4.4) / 1.6)); h = HIGH; grip = 0; }
+    turret.rotation.y = yaw;
+    reach(R - 0.05, BELT_Y + h - SH_Y);
+    fingers.forEach((f, i) => { f.position.x = (i ? 1 : -1) * (grip ? 0.06 : 0.12); });
+  }
+  let armTime = 0;
+  poseArm(0);
+
   // --- Pièces : pneus et cartons ---
   const tireGeo = new THREE.TorusGeometry(0.27, 0.13, 14, 28);
   tireGeo.rotateX(Math.PI / 2);
@@ -239,6 +339,7 @@ export function createLine(container, hooks = {}) {
     const p = pick(e);
     if (p && p.hop <= 0) {
       p.hop = 1;
+      inspectGlow = 1.2;
       hooks.onInspect?.(p);
       renderOnce = true;
     }
@@ -254,6 +355,7 @@ export function createLine(container, hooks = {}) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(container);
   const clock = new THREE.Clock();
   let beamOn = 0;
+  let inspectGlow = 0;
 
   function place(p) {
     const pt = pointAt(p.s);
@@ -277,7 +379,7 @@ export function createLine(container, hooks = {}) {
     requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!visible || document.hidden) return;
-    const moving = state.running || pieces.some(p => p.hop > 0);
+    const moving = state.running || inspectGlow > 0 || pieces.some(p => p.hop > 0);
     const damped = controls.update();
     if (!moving && !damped && !renderOnce) return;
     renderOnce = false;
@@ -298,6 +400,11 @@ export function createLine(container, hooks = {}) {
       if (p.hop > 0) p.hop = Math.max(0, p.hop - dt * 1.3);
       place(p);
     }
+    if (state.running) { armTime += dt * (0.6 + state.speed * 0.35); poseArm(armTime); }
+    inspectGlow = Math.max(0, inspectGlow - dt);
+    setLight('green', state.running);
+    setLight('red', !state.running);
+    setLight('amber', inspectGlow > 0 && Math.floor(inspectGlow * 6) % 2 === 0);
     beamOn = Math.max(0, beamOn - dt);
     beamMat.color.setHex(beamOn > 0 ? 0x2f8f5b : 0xc8322b);
     lamp.material.color.setHex(state.running ? 0x2f8f5b : 0xc8322b);
