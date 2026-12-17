@@ -365,3 +365,17 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
 } else {
   document.querySelectorAll('.reveal').forEach(el => el.classList.add('shown'));
 }
+
+/* ---------------- Route et personnage ---------------- */
+import('./road.js').then(({ createRoad }) => {
+  document.body.classList.add('has-road');
+  createRoad([
+    { id: 'top', label: 'Départ' },
+    { id: 'aujourdhui', label: "Aujourd'hui" },
+    { id: 'parcours', label: 'Parcours' },
+    { id: 'projets', label: 'Projets' },
+    { id: 'outils', label: 'Outils' },
+    { id: 'musique', label: 'Musique' },
+    { id: 'contact', label: 'Contact' },
+  ]);
+});

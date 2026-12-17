@@ -53,7 +53,7 @@ p { margin: 0 0 1em; max-width: 64ch; }
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
-.brand { font: 700 1.35rem/1 var(--display); text-decoration: none; }
+.brand { font: 700 1.35rem/1 var(--display); text-decoration: none; white-space: nowrap; }
 .topbar nav { display: flex; gap: clamp(14px, 2.4vw, 32px); }
 .topbar nav a { text-decoration: none; font-weight: 500; font-size: 1rem; color: var(--steel); }
 .topbar nav a:hover { color: var(--ink); }
@@ -359,3 +359,66 @@ p { margin: 0 0 1em; max-width: 64ch; }
 .logos img[src*="iut"] { height: 40px; }
 .step-logo { float: right; height: 46px; width: auto; margin: 0 0 12px 20px; }
 @media (max-width: 560px) { .step-logo { float: none; margin: 0 0 14px; height: 38px; } }
+
+/* ---------- Route de navigation ---------- */
+:root { --gutter: 176px; }
+body.has-road { padding-left: var(--gutter); }
+body.has-road .topbar { left: var(--gutter); }
+body.has-road .topbar nav { display: none; }
+.road-layer { position: absolute; top: 0; left: 0; width: var(--gutter); z-index: 15; pointer-events: none; background: #c9ced3; border-right: 1px solid var(--line); }
+.road-svg { position: absolute; inset: 0; overflow: visible; }
+.road-svg path { fill: none; stroke-linecap: round; }
+.road-edge { stroke: #9aa2a9; stroke-width: 46; }
+.road-asphalt { stroke: #3a4148; stroke-width: 38; }
+.road-line { stroke: var(--signal); stroke-width: 3; stroke-dasharray: 16 14; }
+
+.sign { position: absolute; pointer-events: auto; text-decoration: none; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+.sign[data-side="r"] { transform: translate(22px, -100%); align-items: flex-start; }
+.sign[data-side="l"] { transform: translate(calc(-100% - 22px), -100%); align-items: flex-end; }
+.sign-board {
+  order: -1; background: var(--panel); color: var(--ink); border: 2px solid var(--ink);
+  border-radius: 4px; padding: 3px 9px; font: 600 1rem/1.15 var(--display); white-space: nowrap;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: background 200ms, transform 200ms;
+}
+.sign-post { width: 3px; height: 14px; background: var(--ink); }
+.sign[data-side="r"] .sign-post { margin-left: 12px; }
+.sign[data-side="l"] .sign-post { margin-right: 12px; }
+.sign:hover .sign-board { transform: translateY(-2px); }
+.sign.here .sign-board { background: var(--signal); }
+.sign:focus-visible { outline: none; }
+.sign:focus-visible .sign-board { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+.runner { position: absolute; top: 0; left: 0; width: 40px; height: 52px; transform-origin: 20px 46px; transition: transform 90ms linear; filter: drop-shadow(0 4px 2px rgba(0,0,0,.35)); }
+.r-torso { fill: #3f74b8; }
+.r-strap { fill: var(--signal); }
+.r-head { fill: #c98e64; }
+.r-hat { fill: var(--signal); stroke: #b88700; stroke-width: 1; }
+.r-leg rect, .r-arm rect { fill: #3f74b8; }
+.r-leg-b rect, .r-arm-b rect { fill: #2c568c; }
+.r-leg rect:last-child { fill: #111; }
+.r-leg { transform-origin: 20px 32px; }
+.r-arm { transform-origin: 20px 21px; }
+.runner.running .r-leg-f { animation: legA 360ms ease-in-out infinite; }
+.runner.running .r-leg-b { animation: legA 360ms ease-in-out infinite reverse; }
+.runner.running .r-arm-f { animation: armA 360ms ease-in-out infinite; }
+.runner.running .r-arm-b { animation: armA 360ms ease-in-out infinite reverse; }
+.runner.running .r-body { animation: bob 180ms ease-in-out infinite alternate; }
+@keyframes legA { 0%, 100% { transform: rotate(38deg); } 50% { transform: rotate(-38deg); } }
+@keyframes armA { 0%, 100% { transform: rotate(-45deg); } 50% { transform: rotate(45deg); } }
+@keyframes bob { to { transform: translateY(-2px); } }
+.runner:not(.running) .r-arm-f { transform: rotate(8deg); }
+.runner.still * { animation: none !important; }
+
+@media (max-width: 999px) {
+  :root { --gutter: 58px; }
+  body.has-road .topbar nav { display: flex; }
+  .road-edge { stroke-width: 26; }
+  .road-asphalt { stroke-width: 20; }
+  .road-line { stroke-width: 2; stroke-dasharray: 8 8; }
+  .sign-board { font-size: 0; padding: 0; width: 14px; height: 14px; border-radius: 50%; box-shadow: none; }
+  .sign[data-side] { transform: translate(-50%, -50%); }
+  .sign-post { display: none; }
+  .runner { --s: 0.8; }
+}
+@media (max-width: 560px) { body.has-road .topbar { padding-inline: 14px; } body.has-road .topbar nav { gap: 12px; } body.has-road .topbar nav a { font-size: 0.95rem; } }
