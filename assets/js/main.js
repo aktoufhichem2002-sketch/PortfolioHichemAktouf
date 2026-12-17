@@ -190,7 +190,7 @@ const projects = [
     id: 'minios', tags: ['logiciel'],
     title: 'MiniOS',
     meta: 'ECE Lyon · 2026 · équipe de 3',
-    img: null, glyph: 'C',
+    img: null, glyph: 'C', link: ['#minios', 'Voir l\'interface'],
     short: 'Un petit système d\'exploitation simulé en C.',
     goal: 'Simuler en espace utilisateur ce que fait un système d\'exploitation.',
     list: [
@@ -204,7 +204,7 @@ const projects = [
     id: 'jeu', tags: ['logiciel'],
     title: 'Le Petit Aventurier',
     meta: 'ECE Lyon · 2026 · équipe de 3',
-    img: null, glyph: '2D',
+    img: null, glyph: '2D', link: ['#jeu', 'Jouer à la démo'],
     short: 'Jeu de plateforme en C avec raylib. Ma partie : les 10 niveaux.',
     goal: 'Créer un jeu de plateforme 2D en C, en équipe.',
     list: [
@@ -250,13 +250,16 @@ function openProject(id) {
   document.getElementById('dlgTitle').textContent = p.title;
   document.getElementById('dlgGoal').textContent = p.goal;
   document.getElementById('dlgList').innerHTML = p.list.map(l => `<li>${l}</li>`).join('');
+  const link = document.getElementById('dlgLink');
+  link.hidden = !p.link;
+  if (p.link) { link.href = p.link[0]; link.textContent = p.link[1]; }
   dlg.showModal();
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-id], [data-open]');
   if (t) openProject(t.dataset.id || t.dataset.open);
 });
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('click', e => { if (e.target === dlg || e.target.id === 'dlgLink') dlg.close(); });
 
 /* ---------------- Inclinaison 3D au survol ---------------- */
 if (finePointer && !reduceMotion) {
@@ -374,8 +377,34 @@ import('./road.js').then(({ createRoad }) => {
     { id: 'aujourdhui', label: "Aujourd'hui" },
     { id: 'parcours', label: 'Parcours' },
     { id: 'projets', label: 'Projets' },
+    { id: 'jeu', label: 'Jouer' },
+    { id: 'minios', label: 'MiniOS' },
     { id: 'outils', label: 'Outils' },
     { id: 'musique', label: 'Musique' },
     { id: 'contact', label: 'Contact' },
   ]);
 });
+
+/* ---------------- Le Petit Aventurier ---------------- */
+const gameCanvas = document.getElementById('gameCanvas');
+let gameVisible = false;
+const gameSection = document.getElementById('jeu');
+new IntersectionObserver(([e]) => { gameVisible = e.intersectionRatio > 0.55; }, { threshold: [0, 0.55, 0.8, 1] }).observe(gameCanvas);
+let gameStarted = false;
+new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting || gameStarted) return;
+  gameStarted = true;
+  import('../../demos/aventurier/game.js').then(({ startGame }) => startGame(gameCanvas, { isActive: () => gameVisible && !document.hidden }))
+    .then(game => {
+      document.getElementById('gameLoading').remove();
+      // lance la partie tout seul quand le jeu arrive à l'écran : pas de clic, pas de touche à chercher
+      const kick = () => { if (gameVisible) { game.press(257); } else setTimeout(kick, 300); };
+      setTimeout(kick, 1400);
+      gameSection.querySelectorAll('.touchpad button').forEach(b => {
+        const k = +b.dataset.k;
+        b.addEventListener('pointerdown', ev => { ev.preventDefault(); game.hold(k, true); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, () => game.hold(k, false)));
+      });
+    })
+    .catch(() => { document.getElementById('gameLoading').textContent = 'Le jeu n\'a pas pu se charger sur ce navigateur.'; });
+}, { rootMargin: '400px 0px' }).observe(gameSection);

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniOS - Simulateur</title>
+<style>
+:root {
+  --bg: #0a0e27;
+  --card: #141a45;
+  --line: #2a3270;
+  --text: #f4f6ff;
+  --muted: #aab2e0;
+  --ink: #0a0e27;
+  --run: #34e07a;
+  --ready: #ffd23f;
+  --blocked: #ff4d73;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  color: var(--text);
+  font: 16px/1.45 system-ui, "Segoe UI", Calibri, sans-serif;
+  background:
+    radial-gradient(900px 500px at 8% -8%, #3a1f8f 0%, transparent 60%),
+    radial-gradient(800px 480px at 100% 0%, #0a5a86 0%, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+  min-height: 100vh;
+  padding: 0 16px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #7df9ff; outline-offset: 2px; }
+
+/* ---------- en-tête et choix de la politique ---------- */
+.top { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; padding: 14px 0 0; }
+h1 {
+  margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 0.3px;
+  color: #7df9ff;
+  background: linear-gradient(90deg, #7df9ff, #ff7ad9);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.tag { margin: 2px 0 0; color: var(--muted); }
+.policies { display: flex; gap: 10px; flex-wrap: wrap; }
+.pol {
+  border: 0; border-radius: 14px; padding: 10px 18px; text-align: left; color: var(--ink);
+  transition: transform .15s, box-shadow .15s;
+}
+.pol b { display: block; font-size: 18px; }
+.pol span { font-size: 13px; opacity: .85; }
+.pol:hover { transform: translateY(-2px); }
+.pol.active { box-shadow: 0 0 0 3px #fff, 0 8px 28px rgba(255, 255, 255, .25); }
+.rr { background: linear-gradient(135deg, #a59bff, #6fb0ff); }
+.prio { background: linear-gradient(135deg, #ffb066, #ff6fa8); }
+.fair { background: linear-gradient(135deg, #4ff0c8, #5fd8ff); }
+#status { min-height: 22px; margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+#status.err { color: #ff8fa8; }
+
+/* ---------- scène : processeur + cartes ---------- */
+.stage { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+@media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+.cpuBox {
+  border-radius: 16px; padding: 10px 14px; text-align: center;
+  background: linear-gradient(160deg, #1d2670, #141a45); border: 1px solid var(--line);
+}
+.cpuLabel { font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.cpuPid {
+  margin: 6px auto; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 18px; font-weight: 800; background: #0d1236; border: 2px dashed var(--line); color: var(--muted);
+  transition: background .2s;
+}
+.cpuPid.busy { background: var(--run); color: var(--ink); border: 2px solid #fff; font-size: 28px; animation: pulse 1.1s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52, 224, 122, .6); } 100% { box-shadow: 0 0 0 16px rgba(52, 224, 122, 0); } }
+.clockRow { font-size: 15px; color: var(--muted); }
+.clockRow b { font-size: 30px; color: var(--text); font-variant-numeric: tabular-nums; }
+.ctxRow { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.ctxRow b { color: #7df9ff; font-size: 18px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.card {
+  display: block; min-width: 0; border: 0; border-radius: 14px; padding: 10px 12px; text-align: left;
+  color: var(--ink); background: #222a63;
+  transition: background .25s, transform .2s, box-shadow .2s, opacity .2s;
+}
+.card.RUNNING { background: var(--run); transform: translateY(-4px) scale(1.03); box-shadow: 0 8px 24px rgba(52, 224, 122, .45); }
+.card.READY { background: var(--ready); }
+.card.BLOCKED { background: var(--blocked); }
+.card.NEW { background: #222a63; color: var(--muted); }
+.card.TERMINATED { background: #222a63; color: #cfd5f5; }
+.card.dim { opacity: .35; }
+.card.focus { box-shadow: 0 0 0 3px #fff; }
+.cardTop b { display: block; font-size: 26px; line-height: 1.1; }
+.role { display: block; font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { margin-top: 6px; font-weight: 700; font-size: 14px; line-height: 1.25; min-height: 36px; }
+.bar { height: 8px; border-radius: 6px; margin-top: 8px; overflow: hidden; background: rgba(128, 128, 160, .3); }
+.bar i { display: block; height: 100%; width: 0; background: currentColor; opacity: .8; transition: width .25s; }
+.work { font-size: 12px; margin-top: 4px; opacity: .9; }
+#focusInfo { margin-top: 10px; padding: 8px 14px; border-radius: 12px; background: #1b2257; border: 1px solid #fff; font-size: 15px; }
+#focusInfo[hidden] { display: none; }
+
+/* ---------- ce qui se passe ---------- */
+.ticker {
+  margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+  font-size: 18px; min-height: 54px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+}
+.tt { font-weight: 800; color: #7df9ff; font-variant-numeric: tabular-nums; }
+.pid { display: inline-block; padding: 1px 9px; border-radius: 999px; font-weight: 800; color: var(--ink); }
+.sep { color: var(--line); }
+
+/* ---------- Gantt et commandes ---------- */
+.panel { margin-top: 14px; border-radius: 16px; padding: 14px 16px; background: #101650; border: 1px solid var(--line); }
+.ganttWrap { position: relative; }
+#gantt { width: 100%; display: block; cursor: pointer; touch-action: pan-y; }
+#tip {
+  position: absolute; pointer-events: none; padding: 5px 10px; border-radius: 8px; font-size: 13px; white-space: nowrap;
+  background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+#tip[hidden] { display: none; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+.hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.play {
+  border: 0; border-radius: 999px; padding: 10px 24px; font-weight: 800; font-size: 18px; color: var(--ink);
+  background: linear-gradient(135deg, #34e07a, #3dd6ff); min-width: 140px;
+}
+.ghost { background: #1b2257; color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+.ghost:hover { border-color: #7df9ff; }
+.spd { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: #1b2257; border: 1px solid var(--line); }
+.spd button { border: 0; background: transparent; color: var(--text); border-radius: 999px; padding: 6px 14px; }
+.spd button.active { background: #7df9ff; color: var(--ink); font-weight: 700; }
+#scrub { flex: 1 1 180px; min-width: 150px; accent-color: #ff7ad9; }
+#tickLabel { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 90px; text-align: right; }
+
+/* ---------- résultats ---------- */
+h2 { margin: 26px 0 10px; font-size: 20px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.kpi { border-radius: 16px; padding: 14px 16px; color: var(--ink); }
+.kpi span { font-weight: 700; font-size: 14px; }
+.kpi b { display: block; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi em { font-style: normal; font-size: 13px; opacity: .8; }
+.kpi.done { animation: pop .6s; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.k1 { background: linear-gradient(135deg, #7df9ff, #5fa8ff); }
+.k2 { background: linear-gradient(135deg, #ff9bea, #ff7aa8); }
+.k3 { background: linear-gradient(135deg, #d4ff6b, #6bf08a); }
+.k4 { background: linear-gradient(135deg, #ffd27a, #ff9a5c); }
+
+.cmpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.cmp { border: 1px solid var(--line); border-radius: 16px; padding: 0; overflow: hidden; background: var(--card); color: var(--text); text-align: left; }
+.cmp:hover { border-color: #fff; }
+.cmp.current { box-shadow: 0 0 0 3px #fff; }
+.cmpHead { padding: 10px 16px; font-weight: 800; font-size: 18px; color: var(--ink); }
+.cmpRow { display: flex; justify-content: space-between; gap: 10px; padding: 7px 16px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.cmpRow span { color: var(--muted); }
+.cmpRow.best b { color: var(--run); }
+.cmpEmpty { padding: 22px 16px; color: var(--muted); }
+.note { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+
+details { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 4px 16px; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+.tablewrap { overflow-x: auto; padding-bottom: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 14px; }
+tr.avg td { font-weight: 800; border-bottom: none; color: #7df9ff; }
+.loadRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 8px; }
+select { font: inherit; color: var(--text); background: #1b2257; border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.filebtn { cursor: pointer; background: #1b2257; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; }
+input[type=file]:focus-visible + .filebtn { outline: 3px solid #7df9ff; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>MiniOS</h1>
+      <p class="tag">Choisis une politique et regarde qui passe sur le processeur.</p>
+    </div>
+    <div class="policies" id="policies">
+      <button class="pol rr" data-p="rr"><b>Round Robin</b><span>Chacun son tour</span></button>
+      <button class="pol prio" data-p="prio"><b>Priorité</b><span>Les importants d'abord</span></button>
+      <button class="pol fair" data-p="fair"><b>Équitable</b><span>Le moins servi d'abord</span></button>
+    </div>
+  </header>
+  <p id="status" role="status"></p>
+
+  <section class="stage">
+    <div class="cpuBox">
+      <div class="cpuLabel">Processeur</div>
+      <div class="cpuPid" id="cpuPid">libre</div>
+      <div class="clockRow"><b id="clock">0</b> ticks</div>
+      <div class="ctxRow"><b id="ctx">0</b> changements<br>de contexte</div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+  <div id="focusInfo" hidden></div>
+
+  <div class="ticker" id="ticker"></div>
+
+  <section class="panel">
+    <div class="ganttWrap" id="ganttWrap">
+      <canvas id="gantt" aria-label="Diagramme de Gantt des processus"></canvas>
+      <div id="tip" hidden></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--run)"></i>sur le CPU</span>
+      <span><i style="background:var(--ready)"></i>attend son tour</span>
+      <span><i style="background:var(--blocked)"></i>bloqué</span>
+    </div>
+    <p class="hint">Clique ou fais glisser sur le diagramme pour te déplacer dans le temps. Clique sur un « P » pour suivre un seul processus.</p>
+    <div class="controls">
+      <button class="ghost" id="btnReset" title="Revenir au début">⏮ Début</button>
+      <button class="ghost" id="btnBack" title="Reculer d'un tick">◀ −1</button>
+      <button class="play" id="btnPlay">▶ Lecture</button>
+      <button class="ghost" id="btnStep" title="Avancer d'un tick">+1 ▶</button>
+      <div class="spd" id="speeds" role="group" aria-label="Vitesse">
+        <button data-s="1">Lent</button>
+        <button data-s="2" class="active">Normal</button>
+        <button data-s="6">Rapide</button>
+      </div>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Position dans la simulation">
+      <span id="tickLabel"></span>
+    </div>
+  </section>
+
+  <h2>Résultat de la politique affichée</h2>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Comparer les trois politiques</h2>
+  <div class="cmpGrid" id="cmp"></div>
+  <p class="note">★ = meilleure valeur parmi les politiques déjà lancées. Clique sur une carte pour la lancer. Temps en ticks.</p>
+
+  <details>
+    <summary>Détails par processus</summary>
+    <div class="tablewrap"><table id="statsTable"></table></div>
+  </details>
+
+
+</div>
+
+<script>
+// Exemple intégré : exécution réelle en Round Robin
+const DEMO_TRACE = `time,pid,old_state,new_state
+0,1,NEW,READY
+0,2,NEW,READY
+0,3,NEW,READY
+0,4,NEW,READY
+0,5,NEW,READY
+0,6,NEW,READY
+0,1,READY,RUNNING
+2,1,RUNNING,READY
+2,2,READY,RUNNING
+4,2,RUNNING,BLOCKED
+4,3,READY,RUNNING
+6,3,RUNNING,READY
+6,4,READY,RUNNING
+7,2,BLOCKED,READY
+7,4,RUNNING,BLOCKED
+7,5,READY,RUNNING
+8,5,RUNNING,BLOCKED
+8,6,READY,RUNNING
+10,5,BLOCKED,READY
+10,6,RUNNING,READY
+10,1,READY,RUNNING
+12,1,RUNNING,READY
+12,3,READY,RUNNING
+13,4,BLOCKED,READY
+14,3,RUNNING,TERMINATED
+14,2,READY,RUNNING
+16,2,RUNNING,READY
+16,5,READY,RUNNING
+18,5,RUNNING,TERMINATED
+18,6,READY,RUNNING
+19,6,RUNNING,TERMINATED
+19,1,READY,RUNNING
+21,1,RUNNING,READY
+21,4,READY,RUNNING
+23,4,RUNNING,TERMINATED
+23,2,READY,RUNNING
+24,2,RUNNING,TERMINATED
+24,1,READY,RUNNING
+26,1,RUNNING,TERMINATED`;
+const DEMO_STATS = `pid,waiting_time,computation_time,blocking_time,response_time,turnaround_time
+1,18,8,0,0,26
+2,16,5,3,2,24
+3,10,4,0,4,14
+4,14,3,6,6,23
+5,13,3,2,7,18
+6,16,3,0,8,19`;
+
+// Rôle de chaque processus de démo (à adapter si tu changes main.c)
+const ROLES = {
+  1: { name: 'Calcul pur' },
+  2: { name: 'I/O + mémoire', block: 'I/O' },
+  3: { name: 'Garde le mutex' },
+  4: { name: 'Attend le mutex', block: 'mutex' },
+  5: { name: 'Attend le sémaphore', block: 'sémaphore' },
+  6: { name: 'Donne le sémaphore' },
+};
+const COLORS = { RUNNING: '#34e07a', READY: '#ffd23f', BLOCKED: '#ff4d73', NEW: '#6b74a8', TERMINATED: '#8b93c4' };
+const POLICY_NAMES = { rr: 'Round Robin', prio: 'Priorité', fair: 'Équitable' };
+const $ = (id) => document.getElementById(id);
+
+let D = null;              // simulation affichée
+let cur = 0;               // tick affiché
+let playing = false, lastFrame = 0, acc = 0;
+let speed = 2;             // ticks par seconde
+let focusPid = null;       // processus suivi
+let hoverT = null, hoverRow = null, dragging = false;
+let G = { left: 44, top: 24, rowH: 36, cw: 10 };
+const results = {};        // résumés par politique
+
+/* ---------- lecture des données ---------- */
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  const head = lines[0].split(',');
+  return lines.slice(1).map((line) => {
+    const cells = line.split(',');
+    const row = {};
+    head.forEach((name, i) => { row[name.trim()] = cells[i].trim(); });
+    return row;
+  });
+}
+const traceFromCSV = (text) => parseCSV(text).map((r) => ({ time: +r.time, pid: +r.pid, old: r.old_state, new: r.new_state }));
+const statsFromCSV = (text) => parseCSV(text).map((r) => {
+  const o = {};
+  Object.keys(r).forEach((k) => { o[k] = +r[k]; });
+  return o;
+});
+
+// Reconstruit l'état de chaque processus à chaque tick, à partir des événements
+function build(trace, stats, policy, source) {
+  const rows = trace.map((r, i) => ({ ...r, i })).sort((a, b) => a.time - b.time || a.i - b.i);
+  const pids = [...new Set(rows.map((r) => r.pid))].sort((a, b) => a - b);
+  const end = Math.max(...rows.map((r) => r.time));
+  const state = {};
+  pids.forEach((p) => { state[p] = 'NEW'; });
+  let ready = [], last = -1, ctx = 0, k = 0;
+  const snaps = [];
+  for (let t = 0; t <= end; t++) {
+    const events = [];
+    while (k < rows.length && rows[k].time === t) {
+      const r = rows[k++];
+      state[r.pid] = r.new;
+      ready = ready.filter((p) => p !== r.pid);
+      if (r.new === 'READY') ready.push(r.pid);
+      if (r.new === 'RUNNING') {
+        if (last !== -1 && last !== r.pid) ctx++;
+        last = r.pid;
+      }
+      events.push(r);
+    }
+    snaps.push({ t, state: { ...state }, ready: [...ready], ctx, running: pids.find((p) => state[p] === 'RUNNING'), events });
+  }
+  // ticks de calcul déjà effectués : runs[pid][t] = nombre de ticks RUNNING avant t
+  const runs = {};
+  pids.forEach((p) => {
+    runs[p] = [0];
+    for (let t = 0; t < end; t++) runs[p].push(runs[p][t] + (snaps[t].state[p] === 'RUNNING' ? 1 : 0));
+  });
+  const n = stats.length || 1;
+  const sum = (key) => stats.reduce((s, r) => s + r[key], 0);
+  const summary = {
+    waiting: sum('waiting_time') / n,
+    response: sum('response_time') / n,
+    turnaround: sum('turnaround_time') / n,
+    cpu: end ? (100 * sum('computation_time')) / end : 0,
+    ctx: snaps[end].ctx,
+    end,
+  };
+  return { trace, stats, policy, source, pids, end, snaps, runs, summary };
+}
+
+function loadData(trace, stats, policy, source) {
+  D = build(trace, stats, policy, source);
+  results[policy] = D.summary;
+  playing = false;
+  focusPid = null;
+  $('btnPlay').textContent = '▶ Lecture';
+  $('scrub').max = D.end;
+  document.querySelectorAll('.pol').forEach((b) => b.classList.toggle('active', b.dataset.p === policy));
+  buildCards();
+  renderKpis();
+  renderCompare();
+  renderStatsTable();
+  setTick(0);
+}
+
+/* ---------- affichage ---------- */
+const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(2).replace('.', ','));
+const round2 = (x) => Math.round(x * 100) / 100;
+const role = (pid) => ROLES[pid] || {};
+
+function blockedText(pid) {
+  return 'bloqué' + (role(pid).block ? ' · ' + role(pid).block : '');
+}
+function stateText(pid, st, queuePos) {
+  switch (st) {
+    case 'NEW': return 'arrive bientôt';
+    case 'READY': return 'attend' + (queuePos ? ' · n°' + queuePos + ' dans la file' : ' son tour');
+    case 'RUNNING': return 'sur le CPU !';
+    case 'BLOCKED': return blockedText(pid);
+    case 'TERMINATED': return 'terminé ✓';
+  }
+  return st;
+}
+
+function buildCards() {
+  $('cards').innerHTML = D.pids.map((pid) =>
+    '<button class="card NEW" id="card' + pid + '" data-pid="' + pid + '" aria-pressed="false">' +
+      '<div class="cardTop"><b>P' + pid + '</b><span class="role">' + (role(pid).name || '&nbsp;') + '</span></div>' +
+      '<div class="pill"></div>' +
+      '<div class="bar"><i></i></div>' +
+      '<div class="work"></div>' +
+    '</button>').join('');
+}
+
+function updateCards(s) {
+  D.pids.forEach((pid) => {
+    const el = $('card' + pid);
+    const st = s.state[pid];
+    const pos = s.ready.indexOf(pid) + 1;
+    const total = (D.stats.find((r) => r.pid === pid) || {}).computation_time || D.runs[pid][D.end] || 1;
+    const done = D.runs[pid][Math.min(cur, D.end)];
+    el.className = 'card ' + st + (focusPid !== null && focusPid !== pid ? ' dim' : '') + (focusPid === pid ? ' focus' : '');
+    el.setAttribute('aria-pressed', focusPid === pid ? 'true' : 'false');
+    el.querySelector('.pill').textContent = stateText(pid, st, pos);
+    el.querySelector('.bar i').style.width = Math.min(100, (100 * done) / total) + '%';
+    el.querySelector('.work').textContent = done + ' / ' + total + ' ticks de calcul';
+  });
+}
+
+function toggleFocus(pid) {
+  focusPid = focusPid === pid ? null : pid;
+  const box = $('focusInfo');
+  if (focusPid === null) {
+    box.hidden = true;
+  } else {
+    const r = D.stats.find((x) => x.pid === pid);
+    box.hidden = false;
+    box.innerHTML = '<b>P' + pid + '</b> — ' + (role(pid).name || 'processus') +
+      (r ? ' · attente ' + r.waiting_time + ' · calcul ' + r.computation_time + ' · blocage ' + r.blocking_time +
+        ' · réponse ' + r.response_time + ' · retour ' + r.turnaround_time + ' ticks' : '');
+  }
+  updateCards(D.snaps[cur]);
+  drawGantt();
+}
+
+function chip(pid, st) {
+  return '<span class="pid" style="background:' + (COLORS[st] || '#aab2e0') + '">P' + pid + '</span>';
+}
+function describe(e, s) {
+  const who = chip(e.pid, s.state[e.pid]);
+  if (e.new === 'RUNNING') return who + ' prend le CPU';
+  if (e.old === 'RUNNING' && e.new === 'READY') return who + ' laisse sa place (son tour est fini)';
+  if (e.new === 'BLOCKED') return who + ' se bloque' + (role(e.pid).block ? ' (' + role(e.pid).block + ')' : '');
+  if (e.old === 'BLOCKED' && e.new === 'READY') return who + ' est réveillé';
+  if (e.new === 'TERMINATED') return who + ' a terminé';
+  return who + ' ' + e.old + ' → ' + e.new;
+}
+function updateTicker(s) {
+  let html = '<span class="tt">t = ' + cur + '</span>';
+  if (cur === D.end) {
+    html += '<span>Terminé : tous les processus ont fini en <b>' + D.end + ' ticks</b>.</span>';
+  } else {
+    const arrivals = s.events.filter((e) => e.old === 'NEW' && e.new === 'READY');
+    const others = s.events.filter((e) => !(e.old === 'NEW' && e.new === 'READY'));
+    const parts = [];
+    if (arrivals.length) parts.push(arrivals.map((e) => chip(e.pid, s.state[e.pid])).join(' ') + ' arrivent dans la file');
+    others.forEach((e) => parts.push(describe(e, s)));
+    if (!parts.length) {
+      parts.push(s.running !== undefined
+        ? chip(s.running, 'RUNNING') + ' continue sur le CPU'
+        : 'Le CPU est libre : tout le monde attend une I/O');
+    }
+    html += parts.map((p) => '<span>' + p + '</span>').join('<span class="sep">·</span>');
+  }
+  $('ticker').innerHTML = html;
+}
+
+function setTick(t) {
+  if (!D) return;
+  const prev = cur;
+  cur = Math.max(0, Math.min(D.end, t));
+  const s = D.snaps[cur];
+  $('scrub').value = cur;
+  $('tickLabel').textContent = 't = ' + cur + ' / ' + D.end;
+  $('clock').textContent = cur;
+  $('ctx').textContent = s.ctx;
+  const cpu = $('cpuPid');
+  if (s.running !== undefined) { cpu.className = 'cpuPid busy'; cpu.textContent = 'P' + s.running; }
+  else { cpu.className = 'cpuPid'; cpu.textContent = cur === D.end ? 'fini' : 'libre'; }
+  updateCards(s);
+  updateTicker(s);
+  drawGantt();
+  if (cur === D.end && prev !== D.end) {
+    document.querySelectorAll('.kpi').forEach((k) => { k.classList.remove('done'); void k.offsetWidth; k.classList.add('done'); });
+  }
+}
+
+/* ---------- Gantt ---------- */
+function rrect(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function drawGantt() {
+  if (!D) return;
+  const cv = $('gantt');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 600;
+  const rowH = 36, left = 44, top = 24, right = 8;
+  const H = top + D.pids.length * rowH + 6;
+  cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const cw = (W - left - right) / D.end;
+  G = { left, top, rowH, cw, W, H };
+  g.textBaseline = 'middle';
+
+  // axe du temps
+  const step = [1, 2, 5, 10, 20, 50].find((s) => s * cw >= 30) || 50;
+  g.font = '12px system-ui, sans-serif';
+  g.textAlign = 'center';
+  for (let t = 0; t <= D.end; t += step) {
+    const x = left + t * cw;
+    g.fillStyle = '#aab2e0';
+    g.fillText(String(t), x, 10);
+    g.strokeStyle = '#1d2565';
+    g.beginPath(); g.moveTo(x, 20); g.lineTo(x, H - 4); g.stroke();
+  }
+
+  // colonne survolée
+  if (hoverT !== null && hoverT < D.end) {
+    g.fillStyle = 'rgba(255,255,255,0.07)';
+    g.fillRect(left + hoverT * cw, 20, cw, H - 24);
+  }
+
+  D.pids.forEach((pid, row) => {
+    const y = top + row * rowH;
+    const dim = focusPid !== null && focusPid !== pid;
+    g.font = '700 15px system-ui, sans-serif';
+    g.textAlign = 'right';
+    g.fillStyle = dim ? '#5b6393' : '#ffffff';
+    g.fillText('P' + pid, left - 10, y + rowH / 2);
+    for (let t = 0; t < D.end; t++) {
+      const st = D.snaps[t].state[pid];
+      const x = left + t * cw + 1;
+      const w = Math.max(cw - 2, 1);
+      if (t > cur) {
+        g.strokeStyle = '#232b66';
+        rrect(g, x + 0.5, y + 5.5, w - 1, rowH - 11, 4);
+        g.stroke();
+      } else if (st === 'RUNNING' || st === 'READY' || st === 'BLOCKED') {
+        g.globalAlpha = dim ? 0.22 : 1;
+        g.fillStyle = COLORS[st];
+        rrect(g, x, y + 5, w, rowH - 10, 4);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    }
+  });
+
+  // colonne du tick courant
+  if (cur < D.end) {
+    g.strokeStyle = '#7df9ff';
+    g.lineWidth = 2.5;
+    g.strokeRect(left + cur * cw, 19, cw, H - 22);
+    g.lineWidth = 1;
+  }
+}
+
+function pointer(ev) {
+  const r = $('gantt').getBoundingClientRect();
+  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  return { x, y, t: Math.floor((x - G.left) / G.cw), row: Math.floor((y - G.top) / G.rowH) };
+}
+function stateExplain(pid, st) {
+  return st === 'BLOCKED' ? blockedText(pid) : stateText(pid, st, 0);
+}
+function showTip(p) {
+  const tip = $('tip');
+  if (!D || hoverT === null || p.row < 0 || p.row >= D.pids.length) { tip.hidden = true; return; }
+  const pid = D.pids[p.row];
+  const st = D.snaps[hoverT].state[pid];
+  tip.textContent = 'P' + pid + ' · de t=' + hoverT + ' à t=' + (hoverT + 1) + ' · ' + stateExplain(pid, st);
+  tip.hidden = false;
+  const maxLeft = Math.max(0, G.W - tip.offsetWidth - 4);
+  tip.style.left = Math.min(maxLeft, Math.max(0, p.x + 12)) + 'px';
+  tip.style.top = Math.max(0, p.y - 38) + 'px';
+}
+const gcv = $('gantt');
+gcv.addEventListener('pointerdown', (ev) => {
+  if (!D) return;
+  const p = pointer(ev);
+  if (p.x < G.left) {
+    if (p.row >= 0 && p.row < D.pids.length) toggleFocus(D.pids[p.row]);
+    return;
+  }
+  dragging = true;
+  gcv.setPointerCapture(ev.pointerId);
+  pause();
+  setTick(p.t);
+});
+gcv.addEventListener('pointermove', (ev) => {
+  if (!D) return;
+  const p = pointer(ev);
+  hoverT = p.x >= G.left && p.t >= 0 && p.t < D.end ? p.t : null;
+  hoverRow = p.row;
+  if (dragging) setTick(p.t); else drawGantt();
+  showTip(p);
+});
+const endDrag = () => { dragging = false; };
+gcv.addEventListener('pointerup', endDrag);
+gcv.addEventListener('pointercancel', endDrag);
+gcv.addEventListener('pointerleave', () => { hoverT = null; $('tip').hidden = true; if (!dragging) drawGantt(); });
+
+/* ---------- résultats ---------- */
+function renderKpis() {
+  const s = D.summary;
+  const tiles = [
+    ['k1', 'Attente moyenne', fmt(round2(s.waiting)), 'ticks'],
+    ['k2', 'Retour moyen', fmt(round2(s.turnaround)), 'ticks'],
+    ['k3', 'CPU utilisé', fmt(round2(s.cpu)), '%'],
+    ['k4', 'Changements de contexte', String(s.ctx), 'en ' + s.end + ' ticks'],
+  ];
+  $('kpis').innerHTML = tiles.map(([c, label, val, unit]) =>
+    '<div class="kpi ' + c + '"><span>' + label + '</span><b>' + val + '</b><em>' + unit + '</em></div>').join('');
+}
+
+function renderCompare() {
+  const keys = ['rr', 'prio', 'fair'];
+  const rows = [
+    ['Attente moyenne', 'waiting', 'min'],
+    ['Réponse moyenne', 'response', 'min'],
+    ['Retour moyen', 'turnaround', 'min'],
+    ['CPU utilisé (%)', 'cpu', 'max'],
+    ['Changements de contexte', 'ctx', 'min'],
+    ['Durée totale', 'end', 'min'],
+  ];
+  const head = { rr: 'rr', prio: 'prio', fair: 'fair' };
+  $('cmp').innerHTML = keys.map((k) => {
+    const r = results[k];
+    let html = '<button class="cmp' + (D && D.policy === k ? ' current' : '') + '" data-p="' + k + '">' +
+      '<div class="cmpHead ' + head[k] + '">' + POLICY_NAMES[k] + '</div>';
+    if (!r) {
+      html += '<div class="cmpEmpty">Pas encore lancé.<br><u>Clique pour lancer</u></div>';
+    } else {
+      rows.forEach(([label, key, goal]) => {
+        const vals = keys.filter((x) => results[x]).map((x) => results[x][key]);
+        const best = goal === 'min' ? Math.min(...vals) : Math.max(...vals);
+        const isBest = vals.length > 1 && Math.abs(r[key] - best) < 1e-9;
+        html += '<div class="cmpRow' + (isBest ? ' best' : '') + '"><span>' + label + '</span><b>' +
+          fmt(round2(r[key])) + (isBest ? ' ★' : '') + '</b></div>';
+      });
+    }
+    return html + '</button>';
+  }).join('');
+}
+
+function renderStatsTable() {
+  const head = ['PID', 'Attente', 'Calcul', 'Blocage', 'Réponse', 'Retour'];
+  let html = '<tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr>';
+  D.stats.forEach((r) => {
+    html += '<tr><td>P' + r.pid + '</td><td>' + r.waiting_time + '</td><td>' + r.computation_time + '</td><td>' +
+      r.blocking_time + '</td><td>' + r.response_time + '</td><td>' + r.turnaround_time + '</td></tr>';
+  });
+  const n = D.stats.length || 1;
+  const avg = (key) => fmt(round2(D.stats.reduce((s, r) => s + r[key], 0) / n));
+  html += '<tr class="avg"><td>Moyenne</td><td>' + avg('waiting_time') + '</td><td>' + avg('computation_time') +
+    '</td><td>' + avg('blocking_time') + '</td><td>' + avg('response_time') + '</td><td>' + avg('turnaround_time') + '</td></tr>';
+  $('statsTable').innerHTML = html;
+}
+
+/* ---------- lecture, commandes ---------- */
+function frame(ts) {
+  if (playing && D) {
+    if (!lastFrame) lastFrame = ts;
+    acc += ((ts - lastFrame) / 1000) * speed;
+    lastFrame = ts;
+    while (acc >= 1 && playing) {
+      acc -= 1;
+      if (cur >= D.end) { pause(); break; }
+      setTick(cur + 1);
+      if (cur >= D.end) pause();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function play() {
+  if (!D) return;
+  if (cur >= D.end) setTick(0);
+  playing = true; lastFrame = 0; acc = 0;
+  $('btnPlay').textContent = '⏸ Pause';
+}
+function pause() { playing = false; $('btnPlay').textContent = '▶ Lecture'; }
+
+function setStatus(msg, isErr) {
+  $('status').textContent = msg;
+  $('status').className = isErr ? 'err' : '';
+}
+
+// Version portfolio : les trois exécutions de ./minios ont été enregistrées
+// une fois, la page les rejoue sans serveur.
+const RUNS = {"rr":{"policy":"rr","returncode":0,"trace":[{"time":0,"pid":1,"old":"NEW","new":"READY"},{"time":0,"pid":2,"old":"NEW","new":"READY"},{"time":0,"pid":3,"old":"NEW","new":"READY"},{"time":0,"pid":4,"old":"NEW","new":"READY"},{"time":0,"pid":5,"old":"NEW","new":"READY"},{"time":0,"pid":6,"old":"NEW","new":"READY"},{"time":0,"pid":1,"old":"READY","new":"RUNNING"},{"time":2,"pid":1,"old":"RUNNING","new":"READY"},{"time":2,"pid":2,"old":"READY","new":"RUNNING"},{"time":4,"pid":2,"old":"RUNNING","new":"BLOCKED"},{"time":4,"pid":3,"old":"READY","new":"RUNNING"},{"time":6,"pid":3,"old":"RUNNING","new":"READY"},{"time":6,"pid":4,"old":"READY","new":"RUNNING"},{"time":7,"pid":2,"old":"BLOCKED","new":"READY"},{"time":7,"pid":4,"old":"RUNNING","new":"BLOCKED"},{"time":7,"pid":5,"old":"READY","new":"RUNNING"},{"time":8,"pid":5,"old":"RUNNING","new":"BLOCKED"},{"time":8,"pid":6,"old":"READY","new":"RUNNING"},{"time":10,"pid":5,"old":"BLOCKED","new":"READY"},{"time":10,"pid":6,"old":"RUNNING","new":"READY"},{"time":10,"pid":1,"old":"READY","new":"RUNNING"},{"time":12,"pid":1,"old":"RUNNING","new":"READY"},{"time":12,"pid":3,"old":"READY","new":"RUNNING"},{"time":13,"pid":4,"old":"BLOCKED","new":"READY"},{"time":14,"pid":3,"old":"RUNNING","new":"TERMINATED"},{"time":14,"pid":2,"old":"READY","new":"RUNNING"},{"time":16,"pid":2,"old":"RUNNING","new":"READY"},{"time":16,"pid":5,"old":"READY","new":"RUNNING"},{"time":18,"pid":5,"old":"RUNNING","new":"TERMINATED"},{"time":18,"pid":6,"old":"READY","new":"RUNNING"},{"time":19,"pid":6,"old":"RUNNING","new":"TERMINATED"},{"time":19,"pid":1,"old":"READY","new":"RUNNING"},{"time":21,"pid":1,"old":"RUNNING","new":"READY"},{"time":21,"pid":4,"old":"READY","new":"RUNNING"},{"time":23,"pid":4,"old":"RUNNING","new":"TERMINATED"},{"time":23,"pid":2,"old":"READY","new":"RUNNING"},{"time":24,"pid":2,"old":"RUNNING","new":"TERMINATED"},{"time":24,"pid":1,"old":"READY","new":"RUNNING"},{"time":26,"pid":1,"old":"RUNNING","new":"TERMINATED"}],"stats":[{"pid":1,"waiting_time":18,"computation_time":8,"blocking_time":0,"response_time":0,"turnaround_time":26},{"pid":2,"waiting_time":16,"computation_time":5,"blocking_time":3,"response_time":2,"turnaround_time":24},{"pid":3,"waiting_time":10,"computation_time":4,"blocking_time":0,"response_time":4,"turnaround_time":14},{"pid":4,"waiting_time":14,"computation_time":3,"blocking_time":6,"response_time":6,"turnaround_time":23},{"pid":5,"waiting_time":13,"computation_time":3,"blocking_time":2,"response_time":7,"turnaround_time":18},{"pid":6,"waiting_time":16,"computation_time":3,"blocking_time":0,"response_time":8,"turnaround_time":19}]},"prio":{"policy":"prio","returncode":0,"trace":[{"time":0,"pid":1,"old":"NEW","new":"READY"},{"time":0,"pid":2,"old":"NEW","new":"READY"},{"time":0,"pid":3,"old":"NEW","new":"READY"},{"time":0,"pid":4,"old":"NEW","new":"READY"},{"time":0,"pid":5,"old":"NEW","new":"READY"},{"time":0,"pid":6,"old":"NEW","new":"READY"},{"time":0,"pid":5,"old":"READY","new":"RUNNING"},{"time":1,"pid":5,"old":"RUNNING","new":"BLOCKED"},{"time":1,"pid":6,"old":"READY","new":"RUNNING"},{"time":3,"pid":5,"old":"BLOCKED","new":"READY"},{"time":3,"pid":6,"old":"RUNNING","new":"READY"},{"time":3,"pid":5,"old":"READY","new":"RUNNING"},{"time":5,"pid":5,"old":"RUNNING","new":"TERMINATED"},{"time":5,"pid":6,"old":"READY","new":"RUNNING"},{"time":6,"pid":6,"old":"RUNNING","new":"TERMINATED"},{"time":6,"pid":3,"old":"READY","new":"RUNNING"},{"time":10,"pid":3,"old":"RUNNING","new":"TERMINATED"},{"time":10,"pid":1,"old":"READY","new":"RUNNING"},{"time":11,"pid":1,"old":"RUNNING","new":"READY"},{"time":11,"pid":4,"old":"READY","new":"RUNNING"},{"time":12,"pid":4,"old":"RUNNING","new":"READY"},{"time":12,"pid":1,"old":"READY","new":"RUNNING"},{"time":13,"pid":1,"old":"RUNNING","new":"READY"},{"time":13,"pid":4,"old":"READY","new":"RUNNING"},{"time":14,"pid":4,"old":"RUNNING","new":"READY"},{"time":14,"pid":1,"old":"READY","new":"RUNNING"},{"time":15,"pid":1,"old":"RUNNING","new":"READY"},{"time":15,"pid":4,"old":"READY","new":"RUNNING"},{"time":16,"pid":4,"old":"RUNNING","new":"TERMINATED"},{"time":16,"pid":1,"old":"READY","new":"RUNNING"},{"time":21,"pid":1,"old":"RUNNING","new":"TERMINATED"},{"time":21,"pid":2,"old":"READY","new":"RUNNING"},{"time":23,"pid":2,"old":"RUNNING","new":"BLOCKED"},{"time":26,"pid":2,"old":"BLOCKED","new":"READY"},{"time":26,"pid":2,"old":"READY","new":"RUNNING"},{"time":29,"pid":2,"old":"RUNNING","new":"TERMINATED"}],"stats":[{"pid":1,"waiting_time":13,"computation_time":8,"blocking_time":0,"response_time":10,"turnaround_time":21},{"pid":2,"waiting_time":21,"computation_time":5,"blocking_time":3,"response_time":21,"turnaround_time":29},{"pid":3,"waiting_time":6,"computation_time":4,"blocking_time":0,"response_time":6,"turnaround_time":10},{"pid":4,"waiting_time":13,"computation_time":3,"blocking_time":0,"response_time":11,"turnaround_time":16},{"pid":5,"waiting_time":0,"computation_time":3,"blocking_time":2,"response_time":0,"turnaround_time":5},{"pid":6,"waiting_time":3,"computation_time":3,"blocking_time":0,"response_time":1,"turnaround_time":6}]},"fair":{"policy":"fair","returncode":0,"trace":[{"time":0,"pid":1,"old":"NEW","new":"READY"},{"time":0,"pid":2,"old":"NEW","new":"READY"},{"time":0,"pid":3,"old":"NEW","new":"READY"},{"time":0,"pid":4,"old":"NEW","new":"READY"},{"time":0,"pid":5,"old":"NEW","new":"READY"},{"time":0,"pid":6,"old":"NEW","new":"READY"},{"time":0,"pid":1,"old":"READY","new":"RUNNING"},{"time":1,"pid":1,"old":"RUNNING","new":"READY"},{"time":1,"pid":2,"old":"READY","new":"RUNNING"},{"time":2,"pid":2,"old":"RUNNING","new":"READY"},{"time":2,"pid":3,"old":"READY","new":"RUNNING"},{"time":3,"pid":3,"old":"RUNNING","new":"READY"},{"time":3,"pid":4,"old":"READY","new":"RUNNING"},{"time":4,"pid":4,"old":"RUNNING","new":"BLOCKED"},{"time":4,"pid":5,"old":"READY","new":"RUNNING"},{"time":5,"pid":5,"old":"RUNNING","new":"BLOCKED"},{"time":5,"pid":6,"old":"READY","new":"RUNNING"},{"time":6,"pid":6,"old":"RUNNING","new":"READY"},{"time":6,"pid":1,"old":"READY","new":"RUNNING"},{"time":7,"pid":1,"old":"RUNNING","new":"READY"},{"time":7,"pid":2,"old":"READY","new":"RUNNING"},{"time":8,"pid":2,"old":"RUNNING","new":"BLOCKED"},{"time":8,"pid":3,"old":"READY","new":"RUNNING"},{"time":9,"pid":3,"old":"RUNNING","new":"READY"},{"time":9,"pid":6,"old":"READY","new":"RUNNING"},{"time":10,"pid":5,"old":"BLOCKED","new":"READY"},{"time":10,"pid":6,"old":"RUNNING","new":"READY"},{"time":10,"pid":5,"old":"READY","new":"RUNNING"},{"time":11,"pid":2,"old":"BLOCKED","new":"READY"},{"time":11,"pid":5,"old":"RUNNING","new":"READY"},{"time":11,"pid":1,"old":"READY","new":"RUNNING"},{"time":12,"pid":1,"old":"RUNNING","new":"READY"},{"time":12,"pid":3,"old":"READY","new":"RUNNING"},{"time":13,"pid":4,"old":"BLOCKED","new":"READY"},{"time":13,"pid":3,"old":"RUNNING","new":"READY"},{"time":13,"pid":4,"old":"READY","new":"RUNNING"},{"time":14,"pid":4,"old":"RUNNING","new":"READY"},{"time":14,"pid":6,"old":"READY","new":"RUNNING"},{"time":15,"pid":6,"old":"RUNNING","new":"TERMINATED"},{"time":15,"pid":2,"old":"READY","new":"RUNNING"},{"time":16,"pid":2,"old":"RUNNING","new":"READY"},{"time":16,"pid":5,"old":"READY","new":"RUNNING"},{"time":17,"pid":5,"old":"RUNNING","new":"TERMINATED"},{"time":17,"pid":4,"old":"READY","new":"RUNNING"},{"time":18,"pid":4,"old":"RUNNING","new":"TERMINATED"},{"time":18,"pid":1,"old":"READY","new":"RUNNING"},{"time":19,"pid":1,"old":"RUNNING","new":"READY"},{"time":19,"pid":3,"old":"READY","new":"RUNNING"},{"time":20,"pid":3,"old":"RUNNING","new":"TERMINATED"},{"time":20,"pid":2,"old":"READY","new":"RUNNING"},{"time":21,"pid":2,"old":"RUNNING","new":"READY"},{"time":21,"pid":1,"old":"READY","new":"RUNNING"},{"time":22,"pid":1,"old":"RUNNING","new":"READY"},{"time":22,"pid":2,"old":"READY","new":"RUNNING"},{"time":23,"pid":2,"old":"RUNNING","new":"TERMINATED"},{"time":23,"pid":1,"old":"READY","new":"RUNNING"},{"time":26,"pid":1,"old":"RUNNING","new":"TERMINATED"}],"stats":[{"pid":1,"waiting_time":18,"computation_time":8,"blocking_time":0,"response_time":0,"turnaround_time":26},{"pid":2,"waiting_time":15,"computation_time":5,"blocking_time":3,"response_time":1,"turnaround_time":23},{"pid":3,"waiting_time":16,"computation_time":4,"blocking_time":0,"response_time":2,"turnaround_time":20},{"pid":4,"waiting_time":6,"computation_time":3,"blocking_time":9,"response_time":3,"turnaround_time":18},{"pid":5,"waiting_time":9,"computation_time":3,"blocking_time":5,"response_time":4,"turnaround_time":17},{"pid":6,"waiting_time":12,"computation_time":3,"blocking_time":0,"response_time":5,"turnaround_time":15}]}};
+function runPolicy(p) {
+  const data = RUNS[p];
+  if (!data) return;
+  loadData(data.trace, data.stats, p, './minios ' + p + ' (exécution enregistrée)');
+  setStatus('');
+  play();
+}
+
+$('policies').addEventListener('click', (e) => { const b = e.target.closest('.pol'); if (b) runPolicy(b.dataset.p); });
+$('cmp').addEventListener('click', (e) => { const b = e.target.closest('.cmp'); if (b) runPolicy(b.dataset.p); });
+$('cards').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) toggleFocus(+c.dataset.pid); });
+$('btnPlay').addEventListener('click', () => (playing ? pause() : play()));
+$('btnReset').addEventListener('click', () => { pause(); setTick(0); });
+$('btnStep').addEventListener('click', () => { pause(); setTick(cur + 1); });
+$('btnBack').addEventListener('click', () => { pause(); setTick(cur - 1); });
+$('scrub').addEventListener('input', (e) => { pause(); setTick(+e.target.value); });
+$('speeds').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  speed = +b.dataset.s;
+  document.querySelectorAll('#speeds button').forEach((x) => x.classList.toggle('active', x === b));
+});
+window.addEventListener('resize', drawGantt);
+document.addEventListener('keydown', (e) => {
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'SUMMARY') return;
+  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+  if (e.code === 'ArrowRight') { pause(); setTick(cur + 1); }
+  if (e.code === 'ArrowLeft') { pause(); setTick(cur - 1); }
+});
+
+// charge les trois politiques pour que la comparaison soit remplie, puis affiche Round Robin
+runPolicy('fair'); runPolicy('prio'); runPolicy('rr');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

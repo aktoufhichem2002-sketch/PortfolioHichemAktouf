@@ -142,6 +142,35 @@
       <div class="grid" id="projectGrid"></div>
     </section>
 
+
+    <!-- ============ JEU ============ -->
+    <section class="play wrap" id="jeu">
+      <div class="play-head">
+        <h2>Jouer au Petit Aventurier</h2>
+        <p>Jeu de plateforme en C fait à l'ECE avec Samadi C. et Dewilde T. J'ai codé le générateur de niveaux : chaque partie tire une carte au hasard, toujours faisable. Ici, le vrai code C tourne dans le navigateur, limité aux 3 premiers niveaux.</p>
+        <p class="keys"><kbd>←</kbd> <kbd>→</kbd> pour courir, <kbd>Espace</kbd> pour sauter, <kbd>Entrée</kbd> pour valider. Pas besoin de cliquer : le jeu prend le clavier dès qu'il est à l'écran.</p>
+      </div>
+      <div class="play-screen">
+        <canvas id="gameCanvas" width="1000" height="600" aria-label="Le Petit Aventurier, jeu de plateforme"></canvas>
+        <p class="play-loading" id="gameLoading">Chargement du jeu…</p>
+      </div>
+      <div class="touchpad" aria-label="Commandes tactiles">
+        <button type="button" data-k="263" aria-label="Gauche">◀</button>
+        <button type="button" data-k="262" aria-label="Droite">▶</button>
+        <button type="button" data-k="257" class="tp-ok">OK</button>
+        <button type="button" data-k="32" class="tp-jump">Sauter</button>
+      </div>
+    </section>
+
+    <!-- ============ MINIOS ============ -->
+    <section class="os wrap" id="minios">
+      <div class="play-head">
+        <h2>L'interface de MiniOS</h2>
+        <p>MiniOS simule un petit système d'exploitation en C : processus, ordonnanceur, mémoire, mutex et sémaphores. Voici notre interface graphique, avec les trois exécutions réelles du programme (Round Robin, priorité, équitable). Lancez la lecture, changez de politique, suivez un processus.</p>
+      </div>
+      <iframe class="os-frame" src="demos/minios/index.html" title="Interface graphique de MiniOS" loading="lazy"></iframe>
+    </section>
+
     <!-- ============ OUTILS ============ -->
     <section class="reveal tools wrap" aria-labelledby="outils">
       <h2 id="outils">Outils et certifications</h2>
@@ -196,6 +225,7 @@
       <h3 id="dlgTitle"></h3>
       <p id="dlgGoal"></p>
       <ul id="dlgList"></ul>
+      <a id="dlgLink" class="dlg-link" href="#" hidden></a>
     </div>
   </dialog>
 
