@@ -102,19 +102,10 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
     cleats.instanceMatrix.needsUpdate = true;
   }
 
-  // --- Ma photo au centre, sur un socle ---
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.45, 64), new THREE.MeshStandardMaterial({ color: 0x2b3137, roughness: 0.6 }));
-  plinth.position.y = 0.225; plinth.castShadow = true; plinth.receiveShadow = true;
-  scene.add(plinth);
-  const plinthRing = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.04, 8, 96), new THREE.MeshBasicMaterial({ color: 0xf0b400 }));
-  plinthRing.rotation.x = Math.PI / 2; plinthRing.position.y = 0.45;
-  scene.add(plinthRing);
   const photoTex = await new THREE.TextureLoader().loadAsync(photo);
   photoTex.colorSpace = THREE.SRGBColorSpace;
   photoTex.anisotropy = 4;
-  const PH = 3.7;
-  const portrait = new THREE.Mesh(new THREE.PlaneGeometry(PH, PH), new THREE.MeshBasicMaterial({ map: photoTex, transparent: true, alphaTest: 0.02 }));
-  scene.add(portrait);
+  // (la photo sert seulement à l'étiquette du carton « Qui je suis »)
 
   // --- Cartons : chacun a son propre design ---
   try { await document.fonts.load('700 120px "Barlow Condensed"'); } catch (e) { /* police de secours */ }
@@ -340,7 +331,7 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
   avatar.add(blob);
 
   const AV = { speed: 3.2, moving: false, heading: 0, walk: 0, userMoved: false, target: null, keys: new Set(), wave: 0 };
-  const BAND_IN = R - W - 0.25, BAND_OUT = R + W + 0.3, PLINTH = 1.95;
+  const BAND_IN = R - W - 0.25, BAND_OUT = R + W + 0.3, PLINTH = 0.3;
   // garde le bonhomme hors du tapis et du socle
   function constrain(p) {
     const r = Math.hypot(p.x, p.z) || 0.0001;
@@ -412,14 +403,20 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
     const r = renderer.domElement.getBoundingClientRect();
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   }
-  function setHover(item) {
+  let mouseHover = null, hoverByKeys = false;
+  function setHover(item, byKeys = false) {
     if (hovered === item) return;
     hovered = item;
+    hoverByKeys = byKeys && !!item;
     renderer.domElement.style.cursor = item ? 'pointer' : (coarse ? '' : 'grab');
     if (!item) onHover?.(null, null);
   }
-  if (!coarse) renderer.domElement.addEventListener('pointermove', e => { if (!busy && !inBox) setHover(pick(e)); });
-  renderer.domElement.addEventListener('pointerleave', () => setHover(null));
+  if (!coarse) renderer.domElement.addEventListener('pointermove', e => {
+    if (busy || inBox) return;
+    mouseHover = pick(e);
+    setHover(mouseHover || AV.near || null, !mouseHover && !!AV.near);
+  });
+  renderer.domElement.addEventListener('pointerleave', () => { mouseHover = null; setHover(AV.near || null, !!AV.near); });
   let downAt = null;
   renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; });
   renderer.domElement.addEventListener('pointerup', e => {
@@ -473,11 +470,9 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
       const pt = pointAt(t.s);
       t.group.position.set(pt.x, BELT_Y + 0.12, pt.z);
     });
-    portrait.rotation.y = Math.atan2(camera.position.x - portrait.position.x, camera.position.z - portrait.position.z);
-    portrait.position.set(0, 0.45 + PH / 2 - 0.02 + (reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.3) * 0.04), 0);
     updateAvatar(dt, clock.elapsedTime);
     if (!busy && !inBox) controls.update();
-    if (hovered) onHover?.(hovered.key, screenPos(hovered));
+    if (hovered) onHover?.(hovered.key, screenPos(hovered), hoverByKeys);
     renderer.render(scene, camera);
   }
 
@@ -542,10 +537,16 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
     headMesh.rotation.z = AV.moving ? Math.sin(AV.walk) * 0.05 : 0;
     avatar.visible = !inBox;
 
-    // arrivé contre un carton en marchant aux flèches : on l'ouvre
-    if (!AV.target && AV.moving && !busy && !inBox) {
+    // près d'un carton : il s'arrête de tourner et attend qu'on valide (Entrée)
+    if (!AV.target && !busy && !inBox && AV.userMoved) {
+      let near = null, best = 1.5;
       for (const it of items) {
-        if (Math.hypot(it.group.position.x - avatar.position.x, it.group.position.z - avatar.position.z) < 1.05) { onPick?.(it.key); break; }
+        const d = Math.hypot(it.group.position.x - avatar.position.x, it.group.position.z - avatar.position.z);
+        if (d < best) { best = d; near = it; }
+      }
+      if (near !== AV.near) {
+        AV.near = near;
+        if (!mouseHover) setHover(near, true);
       }
     }
   }
@@ -557,6 +558,12 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
     if (e.target.closest?.('input, textarea, select, dialog')) return;
     e.preventDefault();
     AV.keys.add(e.key); AV.userMoved = true; AV.target = null;
+  });
+  addEventListener('keydown', e => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !AV.near || inBox || busy || document.body.classList.contains('in-universe')) return;
+    if (e.target.closest?.('button, a, input, textarea, select, dialog')) return;
+    e.preventDefault();
+    onPick?.(AV.near.key);
   });
   addEventListener('keyup', e => AV.keys.delete(e.key));
   addEventListener('blur', () => AV.keys.clear());
@@ -590,6 +597,7 @@ export async function createLine(container, { boxes, photo, head, anchor, onHove
     busy = true;
     setHover(null);
     AV.keys.clear();
+    AV.near = null;
     await walkTo(item);
     // il se tourne vers le carton et le soulève un peu
     AV.heading = Math.atan2(item.group.position.x - avatar.position.x, item.group.position.z - avatar.position.z);

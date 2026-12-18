@@ -482,11 +482,12 @@ import('./scene.js').then(({ createLine }) => createLine(document.getElementById
   anchor: document.querySelector('.landing .hero-name'),
   onAvatarMove: () => document.getElementById('walkHint')?.classList.add('done'),
   onPick: key => openBox(key),
-  onHover: (key, pos) => {
+  onHover: (key, pos, byKeys) => {
     document.querySelectorAll('.box-list button').forEach(b => b.classList.toggle('lit', b.dataset.box === key));
     if (!key) { tip.hidden = true; return; }
     tip.hidden = false;
-    tip.textContent = 'Ouvrir : ' + labelOf(key);
+    tip.innerHTML = byKeys ? `<kbd>Entrée</kbd> pour ouvrir : ${labelOf(key)}` : 'Ouvrir : ' + labelOf(key);
+    tip.classList.toggle('keys', !!byKeys);
     tip.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
   },
 })).then(l => {
