@@ -605,3 +605,9 @@ kbd { display: inline-block; min-width: 1.9em; text-align: center; padding: 1px 
   .box-list li { flex: 0 0 auto; scroll-snap-align: start; }
   .box-list button { white-space: nowrap; padding-right: 12px; }
 }
+.walk-hint { margin: 14px 0 0; font-size: 0.95rem; color: var(--steel); max-width: 40ch; transition: opacity 600ms; }
+.walk-hint kbd { margin-right: 3px; font-size: 0.8rem; min-width: 1.6em; padding: 0 4px; }
+.walk-hint kbd:last-of-type { margin-right: 8px; }
+.walk-hint.done { opacity: 0; }
+.wh-touch { display: none; }
+@media (pointer: coarse) { .wh-keys { display: none; } .wh-touch { display: inline; } }

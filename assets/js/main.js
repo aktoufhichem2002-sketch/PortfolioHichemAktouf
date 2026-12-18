@@ -478,6 +478,9 @@ document.querySelectorAll('.box-list button').forEach(b => {
 import('./scene.js').then(({ createLine }) => createLine(document.getElementById('scene'), {
   boxes: BOXES,
   photo: 'assets/img/moi-detoure.png',
+  head: 'assets/img/tete.png',
+  anchor: document.querySelector('.landing .hero-name'),
+  onAvatarMove: () => document.getElementById('walkHint')?.classList.add('done'),
   onPick: key => openBox(key),
   onHover: (key, pos) => {
     document.querySelectorAll('.box-list button').forEach(b => b.classList.toggle('lit', b.dataset.box === key));

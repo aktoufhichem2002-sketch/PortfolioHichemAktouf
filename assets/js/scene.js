@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-export async function createLine(container, { boxes, photo, onHover, onPick }) {
+export async function createLine(container, { boxes, photo, head, anchor, onHover, onPick, onAvatarMove }) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
 
@@ -288,6 +288,69 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     return { group: g, s: ((i + 0.5) / items.length) * TOTAL };
   });
 
+
+  // --- Le bonhomme : mon visage sur un petit corps ---
+  const headTex = await new THREE.TextureLoader().loadAsync(head);
+  headTex.colorSpace = THREE.SRGBColorSpace;
+  const avatar = new THREE.Group();
+  avatar.scale.setScalar(1.7);
+  scene.add(avatar);
+  const bodyRoot = new THREE.Group(); // tourne vers la direction de marche
+  avatar.add(bodyRoot);
+  const shirt = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.8 });
+  const jeans = new THREE.MeshStandardMaterial({ color: 0x2c4a6e, roughness: 0.85 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc98e64, roughness: 0.7 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.32, 6, 12), shirt);
+  torso.position.y = 0.86; torso.castShadow = true;
+  bodyRoot.add(torso);
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xd9dde1, metalness: 0.9, roughness: 0.2 }));
+  chain.rotation.set(Math.PI / 2 + 0.5, 0, Math.PI); chain.position.set(0, 1.08, 0.12);
+  bodyRoot.add(chain);
+  function limb(mat, len, rad) {
+    const pivot = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 4, 8), mat);
+    m.position.y = -len / 2 - rad; m.castShadow = true;
+    pivot.add(m);
+    return pivot;
+  }
+  const legL = limb(jeans, 0.36, 0.075), legR = limb(jeans, 0.36, 0.075);
+  legL.position.set(-0.09, 0.62, 0); legR.position.set(0.09, 0.62, 0);
+  for (const leg of [legL, legR]) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.08, 0.22), shoe);
+    s.position.set(0, -0.56, 0.04); s.castShadow = true; leg.add(s);
+  }
+  const armL = limb(shirt, 0.3, 0.06), armR = limb(shirt, 0.3, 0.06);
+  armL.position.set(-0.27, 1.08, 0); armR.position.set(0.27, 1.08, 0);
+  for (const arm of [armL, armR]) {
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), skin);
+    hand.position.y = -0.48; arm.add(hand);
+  }
+  bodyRoot.add(legL, legR, armL, armR);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.1, 12), skin);
+  neck.position.y = 1.14; bodyRoot.add(neck);
+  // la tête est ma photo : elle regarde toujours la caméra
+  const HEAD_H = 0.78;
+  const headMesh = new THREE.Mesh(new THREE.PlaneGeometry(HEAD_H * 440 / 600, HEAD_H), new THREE.MeshBasicMaterial({ map: headTex, transparent: true, alphaTest: 0.05 }));
+  headMesh.position.y = 1.16 + HEAD_H * 0.42;
+  avatar.add(headMesh);
+  // ombre douce sous les pieds
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.003;
+  avatar.add(blob);
+
+  const AV = { speed: 3.2, moving: false, heading: 0, walk: 0, userMoved: false, target: null, keys: new Set(), wave: 0 };
+  const BAND_IN = R - W - 0.25, BAND_OUT = R + W + 0.3, PLINTH = 1.95;
+  // garde le bonhomme hors du tapis et du socle
+  function constrain(p) {
+    const r = Math.hypot(p.x, p.z) || 0.0001;
+    if (r < PLINTH) p.multiplyScalar(PLINTH / r);
+    else if (r > BAND_IN && r < BAND_OUT) p.multiplyScalar((r - BAND_IN < BAND_OUT - r ? BAND_IN : BAND_OUT) / r);
+    const lim = 13;
+    p.x = Math.max(-lim, Math.min(lim, p.x)); p.z = Math.max(-lim, Math.min(lim, p.z));
+    return p;
+  }
+
   // --- Caméra ---
   const controls = new OrbitControls(camera, renderer.domElement);
     // sur téléphone, on regarde la boucle dans le sens de la longueur pour qu'elle tienne à l'écran
@@ -311,6 +374,23 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     // sur téléphone, le tapis monte dans la moitié haute (le texte est en bas)
     if (camera.aspect < 0.9) camera.setViewOffset(w, h, 0, h * 0.2, w, h); else camera.setViewOffset(w, h, 0, h * 0.1, w, h);
     camera.updateProjectionMatrix();
+    if (!AV.userMoved && !AV.target) placeAvatarHome();
+  }
+  // Position de départ : juste au-dessus de mon nom, à l'écran
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function groundAt(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    const v = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    const rc = new THREE.Raycaster(); rc.setFromCamera(v, camera);
+    const hit = new THREE.Vector3();
+    return rc.ray.intersectPlane(groundPlane, hit) ? hit : null;
+  }
+  function placeAvatarHome() {
+    const a = anchor?.getBoundingClientRect?.();
+    let p = a && a.width ? groundAt(a.left + Math.min(a.width, 320) * 0.42, a.top - 6) : null;
+    if (!p) p = new THREE.Vector3(-3, 0, 7);
+    avatar.position.copy(constrain(p));
+    AV.heading = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
   }
   camera.position.copy(home.target).addScaledVector(home.dir, home.dist);
   new ResizeObserver(resize).observe(container);
@@ -395,9 +475,108 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     });
     portrait.rotation.y = Math.atan2(camera.position.x - portrait.position.x, camera.position.z - portrait.position.z);
     portrait.position.set(0, 0.45 + PH / 2 - 0.02 + (reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.3) * 0.04), 0);
+    updateAvatar(dt, clock.elapsedTime);
     if (!busy && !inBox) controls.update();
     if (hovered) onHover?.(hovered.key, screenPos(hovered));
     renderer.render(scene, camera);
+  }
+
+  // --- Déplacement du bonhomme ---
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), step = new THREE.Vector3();
+  function updateAvatar(dt, time) {
+    step.set(0, 0, 0);
+    if (!inBox && !busy) {
+      // flèches : relatives à la caméra (haut = s'éloigner)
+      camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      right.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      if (AV.keys.has('ArrowUp')) step.add(fwd);
+      if (AV.keys.has('ArrowDown')) step.sub(fwd);
+      if (AV.keys.has('ArrowRight')) step.add(right);
+      if (AV.keys.has('ArrowLeft')) step.sub(right);
+    }
+    if (AV.target) {
+      step.set(AV.target.x - avatar.position.x, 0, AV.target.z - avatar.position.z);
+      if (step.length() < 0.08) { step.set(0, 0, 0); }
+    }
+    AV.moving = step.lengthSq() > 0;
+    if (AV.moving) {
+      step.normalize().multiplyScalar(AV.speed * dt);
+      const next = avatar.position.clone().add(step);
+      const before = next.clone();
+      constrain(next);
+      // s'il bute sur le tapis, il glisse le long du bord
+      if (next.distanceToSquared(before) > 1e-6 && AV.target) {
+        const r = Math.hypot(next.x, next.z);
+        const ang = Math.atan2(next.z, next.x);
+        const tAng = Math.atan2(AV.target.z, AV.target.x);
+        let d = tAng - ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        const a2 = ang + Math.sign(d) * Math.min(Math.abs(d), (AV.speed * dt) / r);
+        next.set(Math.cos(a2) * r, 0, Math.sin(a2) * r);
+      }
+      avatar.position.copy(next);
+      const want = Math.atan2(step.x, step.z);
+      let d = want - AV.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      AV.heading += d * Math.min(1, dt * 12);
+      AV.walk += dt * 11;
+      onAvatarMove?.();
+    } else {
+      // à l'arrêt, il se tourne vers nous
+      const want = Math.atan2(camera.position.x - avatar.position.x, camera.position.z - avatar.position.z);
+      let d = want - AV.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      AV.heading += d * Math.min(1, dt * 5);
+      AV.walk *= 0.85;
+    }
+    bodyRoot.rotation.y = AV.heading;
+    const sw = AV.moving ? Math.sin(AV.walk) * 0.7 : 0;
+    legL.rotation.x = sw; legR.rotation.x = -sw;
+    armL.rotation.x = -sw * 0.8; armR.rotation.x = sw * 0.8;
+    // petit signe de la main quand il attend
+    const idle = !AV.moving && !reduceMotion;
+    const waving = idle && (time % 6) < 1.6;
+    armR.rotation.z = waving ? 2.6 + Math.sin(time * 12) * 0.35 : armR.rotation.z * 0.85;
+    if (!waving && !AV.moving) armR.rotation.x *= 0.85;
+    const bob = AV.moving ? Math.abs(Math.sin(AV.walk)) * 0.06 : (reduceMotion ? 0 : Math.sin(time * 2) * 0.015);
+    bodyRoot.position.y = bob;
+    headMesh.position.y = 1.16 + HEAD_H * 0.42 + bob;
+    headMesh.rotation.y = Math.atan2(camera.position.x - avatar.position.x, camera.position.z - avatar.position.z);
+    headMesh.rotation.z = AV.moving ? Math.sin(AV.walk) * 0.05 : 0;
+    avatar.visible = !inBox;
+
+    // arrivé contre un carton en marchant aux flèches : on l'ouvre
+    if (!AV.target && AV.moving && !busy && !inBox) {
+      for (const it of items) {
+        if (Math.hypot(it.group.position.x - avatar.position.x, it.group.position.z - avatar.position.z) < 1.05) { onPick?.(it.key); break; }
+      }
+    }
+  }
+
+  // Clavier : les flèches pilotent le bonhomme quand on est sur l'accueil
+  const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  addEventListener('keydown', e => {
+    if (!ARROWS.includes(e.key) || inBox || busy || document.body.classList.contains('in-universe')) return;
+    if (e.target.closest?.('input, textarea, select, dialog')) return;
+    e.preventDefault();
+    AV.keys.add(e.key); AV.userMoved = true; AV.target = null;
+  });
+  addEventListener('keyup', e => AV.keys.delete(e.key));
+  addEventListener('blur', () => AV.keys.clear());
+
+  // Marcher jusqu'à un carton (clic sur un carton ou dans la liste)
+  function walkTo(item) {
+    return new Promise(res => {
+      if (reduceMotion) { res(); return; }
+      const t0 = performance.now();
+      const follow = () => {
+        // point au bord extérieur du tapis, en face du carton
+        const p = item.group.position;
+        const r = Math.hypot(p.x, p.z) || 1;
+        AV.target = new THREE.Vector3(p.x / r * (BAND_OUT + 0.05), 0, p.z / r * (BAND_OUT + 0.05));
+        const d = Math.hypot(AV.target.x - avatar.position.x, AV.target.z - avatar.position.z);
+        if (d < 0.12 || performance.now() - t0 > 6000) { AV.target = null; res(); return; }
+        requestAnimationFrame(follow);
+      };
+      follow();
+    });
   }
   resize();
   items.forEach(place);
@@ -410,6 +589,11 @@ export async function createLine(container, { boxes, photo, onHover, onPick }) {
     if (!item || busy || inBox) return;
     busy = true;
     setHover(null);
+    AV.keys.clear();
+    await walkTo(item);
+    // il se tourne vers le carton et le soulève un peu
+    AV.heading = Math.atan2(item.group.position.x - avatar.position.x, item.group.position.z - avatar.position.z);
+    await new Promise(r => setTimeout(r, reduceMotion ? 0 : 250));
     controls.enabled = false;
     const fromPos = camera.position.clone(), fromTarget = controls.target.clone(), fromFov = camera.fov;
     const box = item.group.position.clone();
